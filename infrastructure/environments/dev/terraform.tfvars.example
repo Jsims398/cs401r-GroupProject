@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars and adjust. terraform.tfvars is gitignored.
+# Every value below equals the variable default, so an empty tfvars is valid.
+
+project                            = "ai-for-life"
+environment                        = "dev"
+aws_region                         = "us-east-1"
+vpc_cidr                           = "10.0.0.0/16"
+public_subnet_cidr                 = "10.0.100.0/24"
+private_subnet_cidr                = "10.0.1.0/24"
+availability_zone                  = "us-east-1a"
+enable_nat_gateway                 = false
+enable_lifecycle_rules             = true
+force_destroy_buckets              = false
+processed_expiration_days          = 30
+noncurrent_version_expiration_days = 30

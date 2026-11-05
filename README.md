@@ -21,9 +21,9 @@ Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repo bootstrap (scripts, LocalStack, Makefile) | ✅ done |
-| 1 | Core infrastructure (vpc, kms, storage, iam) | ⏳ next |
-| 2 | Manual data upload scripts | — |
-| 3 | Port ML code | — |
+| 1 | Core infrastructure (vpc, kms, storage, iam) | ✅ LocalStack verified · dev apply pending |
+| 2 | Manual data upload scripts | ⏳ next |
+| 3 | Port ML code | 🟡 3.1 files copied |
 | 4 | SageMaker training pipeline | — |
 | 4.6 | Automated model-release PRs | — |
 | 5 | Ingest API + app changes (later) | — |

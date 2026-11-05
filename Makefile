@@ -39,7 +39,7 @@ validate:
 
 check-names:
 	@if grep -rnE '"$(PROJECT)-(dev|local|prod)' $(MODULES) 2>/dev/null; then \
-	  echo 'FAIL: hardcoded names above — build names from var.project and var.environment'; exit 1; \
+	  echo 'FAIL: hardcoded names above - build names from var.project and var.environment'; exit 1; \
 	else \
 	  echo "OK: no hardcoded names in $(MODULES)"; \
 	fi
@@ -53,7 +53,7 @@ local-validate:
 	@docker compose up -d --wait
 	@mkdir -p $(dir $(LOCAL_OUT))
 	@set -e; { \
-	  echo "== AI for Life — LocalStack validation =="; \
+	  echo "== AI for Life - LocalStack validation =="; \
 	  echo "date: $$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
 	  echo; \
 	  echo "== terraform init =="; \
@@ -85,7 +85,7 @@ local-validate:
 	  awslocal ec2 describe-subnets --query 'Subnets[*].{Id:SubnetId,AZ:AvailabilityZone,CIDR:CidrBlock}'; \
 	} 2>&1 | tee $(LOCAL_OUT)
 	@echo
-	@echo "Saved to $(LOCAL_OUT) — commit it as evidence."
+	@echo "Saved to $(LOCAL_OUT) - commit it as evidence."
 
 local-destroy:
 	terraform -chdir=$(LOCAL_ENV) destroy -auto-approve -input=false

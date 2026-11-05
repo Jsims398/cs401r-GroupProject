@@ -1,0 +1,16 @@
+# Remote state for environments/dev.
+#
+# Do not edit by hand: run `bash scripts/bootstrap-state.sh` from the repo root.
+# It creates the state bucket + lock table, copies this file to backend.tf and
+# replaces YOUR_ACCOUNT_ID. backend.tf is gitignored because it contains the
+# account ID. The bucket must exist BEFORE `terraform init`.
+
+terraform {
+  backend "s3" {
+    bucket         = "ai-for-life-tfstate-YOUR_ACCOUNT_ID"
+    key            = "dev/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    dynamodb_table = "ai-for-life-tfstate-lock"
+  }
+}

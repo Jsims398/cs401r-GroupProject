@@ -120,11 +120,12 @@ Conventions carried over from `cs401r-jsims1`:
 - [x] 0.4 Install local tools: Terraform 1.16.6, Docker Desktop, GNU Make 4.4.1, awslocal (2026-11-05). AWS CLI is v1.44 (pip) — v2 recommended, v1 works for our scripts.
 
 ### Phase 1 — Core infrastructure
-- [ ] 1.1 Port `vpc` module (NAT behind `enable_nat_gateway = false`)
-- [ ] 1.2 New `kms` module (CMK + alias, key policy for SageMaker role)
-- [ ] 1.3 Adapt `storage` module → data bucket + artifacts bucket; KMS SSE, versioning, public access block, prefix `for_each`, lifecycle (expire `processed/` after N days)
-- [ ] 1.4 Adapt `iam` module → SageMakerExecution, MLEngineer, DataUploader (least privilege, scoped to bucket prefixes)
-- [ ] 1.5 Wire `environments/local` + `environments/dev` (+ `backend.tf.example`, `terraform.tfvars.example`); pass fmt/validate/grep gates; `make local-validate` green
+- [x] 1.1 Port `vpc` module (NAT off by default; private route table always exists; free S3 gateway endpoint)
+- [x] 1.2 New `kms` module (CMK + alias, yearly rotation, 7-day deletion window; access granted via IAM)
+- [x] 1.3 Generic `storage` module called twice (data + artifacts): KMS SSE + bucket key, versioning, public access block, TLS-only bucket policy, prefix `for_each`, lifecycle (expire `processed/`, `pipeline/`, `quarantine/`; old versions; aborted multipart)
+- [x] 1.4 `iam` module → **MLEngineer** (SageMaker execution role; SageMakerExecution merged into it) + **DataUploader**; scoped to real bucket/key ARNs; explicit Deny on MLEngineer overwriting `models/baseline/`
+- [x] 1.5 `environments/local` + `environments/dev` (+ `backend.tf.example`, `terraform.tfvars.example`). fmt-check ✅ validate ✅ check-names ✅ `make local-validate` ✅ (36 resources; evidence in `docs/evidence/localstack-output.txt`)
+- [ ] 1.6 First real `terraform apply` in dev (needs `bootstrap-state.sh` + AWS credentials) — costs ≈ $1/month (KMS key) while empty
 
 ### Phase 2 — Manual data upload
 - [ ] 2.1 `scripts/upload-datasets.sh` — `aws s3 sync` of the 6 datasets (excludes `hmnist_*.csv`, caches)
