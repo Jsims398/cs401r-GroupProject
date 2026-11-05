@@ -1,0 +1,159 @@
+{
+  "model_name": "HeartSoundCNN",
+  "version": "2.0",
+  "task": "multilabel_classification",
+  "heads": [
+    "audible_abnormal",
+    "has_systolic_murmur",
+    "has_diastolic_murmur"
+  ],
+  "head_descriptions": {
+    "audible_abnormal": "General screen \u2014 probability the recording contains any audible abnormality (murmur, arrhythmia, or other).",
+    "has_systolic_murmur": "Probability of a systolic murmur. RHD-suspicious when combined with apical location and grade >= II/VI (mitral regurgitation pattern).",
+    "has_diastolic_murmur": "Probability of a diastolic murmur. In a child, a diastolic murmur is highly suspicious for pathology (aortic regurgitation or mitral stenosis \u2014 both RHD-relevant)."
+  },
+  "rhd_screening_notes": [
+    "This model screens for AUDIBLE heart-sound abnormalities. About 28% of clinically-abnormal pediatric cases in the training data have no audible murmur (echo-only findings); phono cannot detect those. The WHF 2012 RHD diagnostic criteria are echocardiography-based for this reason.",
+    "Recommended decision logic: if audible_abnormal >= 0.35 OR has_diastolic_murmur >= 0.5, refer for clinician review. A 'normal' result does not rule out subclinical RHD."
+  ],
+  "audio_preprocessing": {
+    "expected_sample_rate_hz": 4000,
+    "target_samples": 40000,
+    "note": "If input sample rate differs, resample to 4000 Hz first.",
+    "steps": [
+      {
+        "step": 1,
+        "name": "nan_removal",
+        "description": "Replace NaN values with 0.0"
+      },
+      {
+        "step": 2,
+        "name": "resample_to_target",
+        "description": "Resample to 4000 Hz (CirCor native; upsample 2 kHz PhysioNet, downsample 8 kHz Yaseen)."
+      },
+      {
+        "step": 3,
+        "name": "trim_or_pad",
+        "description": "Trim or zero-pad to exactly 40000 samples (10s)."
+      },
+      {
+        "step": 4,
+        "name": "normalize",
+        "description": "Remove DC offset, scale to [-1, 1]"
+      },
+      {
+        "step": 5,
+        "name": "bandpass_filter",
+        "description": "Butterworth bandpass filter; widened from 25-400 Hz to 50-800 Hz so high-pitched blowing regurgitation murmurs are not clipped.",
+        "params": {
+          "lowcut_hz": 50,
+          "highcut_hz": 800,
+          "order": 5,
+          "type": "butterworth_iir"
+        }
+      }
+    ]
+  },
+  "spectrogram": {
+    "type": "log_mel_with_delta",
+    "channels": 2,
+    "channel_description": [
+      "Channel 0: log-mel spectrogram (static)",
+      "Channel 1: delta (first-order temporal derivative)"
+    ],
+    "params": {
+      "n_fft": 1024,
+      "hop_length": 256,
+      "n_mels": 64,
+      "fmin_hz": 50,
+      "fmax_hz": 800,
+      "log_floor": 1e-09,
+      "normalization": "per_spectrogram_zero_mean_unit_variance"
+    },
+    "output_shape": [
+      2,
+      64,
+      157
+    ],
+    "shape_description": "[channels, mel_bands, time_frames]",
+    "delta_computation": {
+      "method": "central_difference",
+      "formula": "delta[:, t] = (mel[:, t+1] - mel[:, t-1]) / 2.0",
+      "boundary": "forward/backward difference at edges"
+    },
+    "mel_filterbank": {
+      "formula": "mel = 2595 * log10(1 + hz / 700)",
+      "spacing": "linear_in_mel_space",
+      "triangular_filters": true
+    }
+  },
+  "architecture": {
+    "type": "CNN",
+    "framework": "PyTorch",
+    "total_params": 98163,
+    "input_shape": [
+      1,
+      2,
+      64,
+      157
+    ],
+    "input_description": "[batch, channels, mel_bands, time_frames]",
+    "blocks": [
+      {
+        "block": 1,
+        "layers": "Conv2d(2,16,3,pad=1) -> BatchNorm2d(16) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,16,32,78]"
+      },
+      {
+        "block": 2,
+        "layers": "Conv2d(16,32,3,pad=1) -> BatchNorm2d(32) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,32,16,39]"
+      },
+      {
+        "block": 3,
+        "layers": "Conv2d(32,64,3,pad=1) -> BatchNorm2d(64) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,64,8,19]"
+      },
+      {
+        "block": 4,
+        "layers": "Conv2d(64,128,3,pad=1) -> BatchNorm2d(128) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,128,4,9]"
+      }
+    ],
+    "classifier": "AdaptiveAvgPool2d(1) -> Flatten -> Dropout(0.5) -> Linear(128, 3)",
+    "output": "3 logits (sigmoid per element)"
+  },
+  "inference": {
+    "output_type": "logit_vector",
+    "output_shape": [
+      1,
+      3
+    ],
+    "activation": "sigmoid per element -> per-head probability",
+    "thresholds": {
+      "audible_abnormal": 0.35,
+      "has_systolic_murmur": 0.5,
+      "has_diastolic_murmur": 0.5
+    },
+    "decision_rule": "Flag for clinician review if audible_abnormal >= 0.35 OR has_diastolic_murmur >= 0.50. When flagged, surface the systolic / diastolic probabilities so the user knows which pattern was detected."
+  },
+  "training_details": {
+    "datasets": [
+      "PhysioNet Challenge 2016 (~3,240 recordings, adult, upsampled 2->4 kHz, only audible_abnormal head supervised)",
+      "CirCor DigiScope 2022 (~3,000 pediatric recordings, Murmur Present/Absent labels + Systolic/Diastolic timing fields; Unknown excluded)",
+      "Yaseen 2018 (~1,000 clips with explicit MR / MS / AS / MVP / Normal classes; downsampled 8->4 kHz)"
+    ],
+    "split": "70/15/15 stratified on audible_abnormal, patient-grouped for CirCor to prevent leakage",
+    "optimizer": "AdamW(lr=1e-3, weight_decay=1e-4)",
+    "scheduler": "ReduceLROnPlateau(patience=8, factor=0.5)",
+    "loss": "MaskedBCEWithLogitsLoss with pos_weight=[1, 1, 8] (diastolic head is heavily imbalanced; mask zeroes out unsupervised heads per-sample)",
+    "class_balancing": "WeightedRandomSampler on audible_abnormal; other heads balanced via pos_weight",
+    "augmentation": "SpecAugment (time masking, frequency masking, Gaussian noise, time shift) plus hardware-EQ augmentation: random spectral tilt (\u00b14 dB) and 0-2 narrow resonances (\u00b12 dB) on the static log-mel channel, to harden the model against AudioMoth unit-to-unit variability (\u00b14 dB measured) and the transfer function of the 3D-printed stethoscope-head coupler + diaphragm."
+  },
+  "files": {
+    "torchscript": "heart_sound_cnn.pt",
+    "onnx": "heart_sound_cnn.onnx",
+    "weights": "heart_sound_cnn_weights.pth",
+    "spec": "heart_sound_cnn_spec.json"
+  }
+}

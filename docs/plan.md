@@ -133,7 +133,7 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 2.4 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
 
 ### Phase 3 — Port ML code
-- [ ] 3.1 Copy files per the list below into `ml/`
+- [x] 3.1 Copy files per the list below into `ml/` and `sample_data/` (done 2026-11-05; provenance in `ml/SOURCES.md`; all `dxai` modules import OK)
 - [ ] 3.2 Replace hardcoded paths (`core.py:17` `PROJECT_ROOT`, cache paths, export paths) with env vars: `SM_CHANNEL_<NAME>`, `SM_MODEL_DIR`, `SM_OUTPUT_DATA_DIR`, falling back to local defaults
 - [ ] 3.3 Extract `train_<modality>.py` from `DxAI.ipynb` cells 2–11 (argparse hyperparams; heart needs the masked-BCE loop from cell 2)
 - [ ] 3.4 `evaluate.py` → `evaluation.json` (heart: sensitivity/specificity @0.35; lung: 4-class confusion; ear/skin: accuracy, macro-F1)

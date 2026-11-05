@@ -14,7 +14,7 @@ Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
 | Repo | Role |
 |---|---|
 | [`Jsims398/cs401r-android-app`](https://github.com/Jsims398/cs401r-android-app) | Android app (group copy of DxAI-Android). Receives model-update PRs. |
-| DxAI (private, local) | Original training code — source for `ml/dxai/` |
+| DxAI (private, local) | Original training code — source for `ml/dxai/` (see [ml/SOURCES.md](ml/SOURCES.md)) |
 
 ## Status
 

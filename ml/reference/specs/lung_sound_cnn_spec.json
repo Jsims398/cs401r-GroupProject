@@ -1,0 +1,152 @@
+{
+  "model_name": "LungSoundCNN",
+  "version": "1.0",
+  "task": "multi_label_classification",
+  "classes": [
+    "Normal",
+    "Crackle",
+    "Wheeze",
+    "Both"
+  ],
+  "outputs": [
+    "has_crackle",
+    "has_wheeze"
+  ],
+  "class_encoding": {
+    "Normal": [
+      0,
+      0
+    ],
+    "Crackle": [
+      1,
+      0
+    ],
+    "Wheeze": [
+      0,
+      1
+    ],
+    "Both": [
+      1,
+      1
+    ]
+  },
+  "audio_preprocessing": {
+    "expected_sample_rate_hz": 16000,
+    "target_samples": 80000,
+    "cycle_length_seconds": 5.0,
+    "note": "If input sample rate differs, resample to 16000 Hz first.",
+    "steps": [
+      {
+        "step": 1,
+        "name": "nan_removal",
+        "description": "Replace NaN values with 0.0"
+      },
+      {
+        "step": 2,
+        "name": "normalize",
+        "description": "Remove DC offset, scale to [-1, 1]"
+      },
+      {
+        "step": 3,
+        "name": "bandpass_filter",
+        "description": "Butterworth bandpass filter",
+        "params": {
+          "lowcut_hz": 100,
+          "highcut_hz": 2000,
+          "order": 4,
+          "type": "butterworth_iir"
+        }
+      }
+    ]
+  },
+  "spectrogram": {
+    "type": "log_mel_with_delta",
+    "channels": 2,
+    "channel_description": [
+      "Channel 0: log-mel spectrogram (static)",
+      "Channel 1: delta (first-order temporal derivative)"
+    ],
+    "params": {
+      "n_fft": 1024,
+      "hop_length": 256,
+      "n_mels": 64,
+      "fmin_hz": 100,
+      "fmax_hz": 2000,
+      "log_floor": 1e-09,
+      "normalization": "per_spectrogram_zero_mean_unit_variance"
+    },
+    "output_shape": [
+      2,
+      64,
+      309
+    ],
+    "shape_description": "[channels, mel_bands, time_frames]",
+    "delta_computation": {
+      "method": "central_difference",
+      "formula": "delta[:, t] = (mel[:, t+1] - mel[:, t-1]) / 2.0",
+      "boundary": "forward/backward difference at edges"
+    },
+    "mel_filterbank": {
+      "formula": "mel = 2595 * log10(1 + hz / 700)",
+      "spacing": "linear_in_mel_space",
+      "triangular_filters": true
+    }
+  },
+  "architecture": {
+    "type": "CNN",
+    "framework": "PyTorch",
+    "total_params": 98034,
+    "input_shape": [
+      1,
+      2,
+      64,
+      309
+    ],
+    "input_description": "[batch, channels, mel_bands, time_frames]",
+    "blocks": [
+      {
+        "block": 1,
+        "layers": "Conv2d(2,16,3,pad=1) -> BatchNorm2d(16) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,16,32,154]"
+      },
+      {
+        "block": 2,
+        "layers": "Conv2d(16,32,3,pad=1) -> BatchNorm2d(32) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,32,16,77]"
+      },
+      {
+        "block": 3,
+        "layers": "Conv2d(32,64,3,pad=1) -> BatchNorm2d(64) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,64,8,38]"
+      },
+      {
+        "block": 4,
+        "layers": "Conv2d(64,128,3,pad=1) -> BatchNorm2d(128) -> ReLU -> MaxPool2d(2)",
+        "output": "[B,128,4,19]"
+      }
+    ],
+    "classifier": "AdaptiveAvgPool2d(1) -> Flatten -> Dropout(0.5) -> Linear(128, 2)",
+    "output": "2 logits (not sigmoid-activated) \u2014 [crackle_logit, wheeze_logit]"
+  },
+  "inference": {
+    "output_type": "logits",
+    "activation": "sigmoid(logits) -> [prob_crackle, prob_wheeze]",
+    "threshold": 0.5,
+    "decision_rule": "prob >= 0.5 -> present, for each output independently"
+  },
+  "training_details": {
+    "dataset": "ICBHI 2017 (920 recordings, 6,898 respiratory cycles)",
+    "split": "70/15/15 patient-stratified train/val/test",
+    "optimizer": "AdamW(lr=5e-4, weight_decay=1e-4)",
+    "scheduler": "ReduceLROnPlateau(patience=8, factor=0.5)",
+    "loss": "BCEWithLogitsLoss (no pos_weight)",
+    "class_balancing": "WeightedRandomSampler (balance normal vs abnormal)",
+    "augmentation": "SpecAugment (time masking, frequency masking, Gaussian noise, time shift)"
+  },
+  "files": {
+    "torchscript": "lung_sound_cnn.pt",
+    "onnx": "lung_sound_cnn.onnx",
+    "weights": "lung_sound_cnn_weights.pth",
+    "spec": "lung_sound_cnn_spec.json"
+  }
+}
