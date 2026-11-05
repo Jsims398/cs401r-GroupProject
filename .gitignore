@@ -1,0 +1,50 @@
+# --- Terraform ---
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.backup
+.terraform/
+crash.log
+# backend.tf is generated from backend.tf.example by scripts/bootstrap-state.sh
+# and contains the AWS account ID — never commit it.
+infrastructure/environments/*/backend.tf
+
+# --- Secrets / credentials ---
+.env
+.env.*
+.aws/
+*.pem
+
+# --- LocalStack ---
+.localstack/
+
+# --- Python ---
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- ML data & artifacts (live in S3, not git) ---
+data/
+*.npz
+*.pt
+*.pth
+model/
+ml/output/
+# ONNX models are pulled from S3 / the app repo, not stored here
+*.onnx
+*.onnx.data
+
+# --- Build / packaging ---
+*.zip
+build/
+dist/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

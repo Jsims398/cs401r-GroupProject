@@ -1,0 +1,17 @@
+# Normalize line endings. Shell scripts, Makefile and Terraform must stay LF
+# so they run in Git Bash, WSL, Linux CI and SageMaker containers.
+* text=auto
+*.sh       text eol=lf
+Makefile   text eol=lf
+*.tf       text eol=lf
+*.hcl      text eol=lf
+*.py       text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+
+# Binary assets
+*.wav    binary
+*.jpg    binary
+*.jpeg   binary
+*.png    binary
+*.onnx   binary
