@@ -12,6 +12,7 @@
 #
 #   make local-validate   apply environments/local against LocalStack, save evidence to $(LOCAL_OUT)
 #   make local-destroy    tear the LocalStack stack down
+#   make e2e-model-release  invoke the dispatch Lambda on LocalStack against a GitHub stub
 #   make local-clean      also stop LocalStack and drop local state
 
 INFRA_DIR  ?= infrastructure
@@ -23,7 +24,7 @@ PROJECT    := ai-for-life
 VENV_PY    := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,.venv/bin/python)
 
 .PHONY: fmt fmt-check validate check-names check-secrets check \
-        local-validate local-destroy local-clean
+        local-validate local-destroy local-clean e2e-model-release
 
 fmt:
 	terraform fmt -recursive $(INFRA_DIR)
@@ -104,3 +105,6 @@ local-destroy:
 local-clean: local-destroy
 	docker compose down
 	rm -rf $(LOCAL_ENV)/.terraform $(LOCAL_ENV)/terraform.tfstate* .localstack
+
+e2e-model-release:
+	@bash scripts/e2e-model-release.sh
