@@ -17,6 +17,7 @@ log.setLevel(logging.INFO)
 
 MODALITIES = ("heart", "lung", "ear", "skin")
 PENDING = "PendingManualApproval"
+COMPLETED = "Completed"
 EVENT_TYPE = "model-shadow"
 
 
@@ -28,6 +29,14 @@ def handler(event: dict, context) -> dict:
         return {"dispatched": False, "reason": f"status {status}"}
     if group not in _managed_groups():
         return {"dispatched": False, "reason": f"group {group} not managed"}
+    package_status = detail.get("ModelPackageStatus")
+    if package_status != COMPLETED:
+        # Registration emits several state changes; only the finished package is released.
+        return {"dispatched": False, "reason": f"package {package_status}"}
+    stage = (detail.get("CustomerMetadataProperties") or {}).get("stage")
+    if stage:
+        # Workflows set stage after the first dispatch; their updates must not re-dispatch.
+        return {"dispatched": False, "reason": f"already staged as {stage}"}
 
     payload = _payload(detail)
     token = get_secret_string(os.environ["GITHUB_TOKEN_SECRET_ARN"])

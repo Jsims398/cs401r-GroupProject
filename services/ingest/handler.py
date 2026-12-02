@@ -10,7 +10,7 @@ from botocore.config import Config
 
 from common.github import send_dispatch
 from common.secrets import get_secret_string
-from ingest.errors import BadRequest, LabelConflict, NotFound, TooLarge
+from ingest.errors import BadRequest, LabelConflict, NotFound, TooLarge, TransientConflict
 from ingest.labels import LabelSettings, post_label
 from ingest.uploads import complete_upload, create_upload
 from ingest.validation import validate_exam_id, validate_upload_request
@@ -68,6 +68,8 @@ def handler(event: dict, context, deps: Deps | None = None) -> dict:
         return _response(404, {"error": str(e)})
     except LabelConflict as e:
         return _response(409, {"error": str(e)})
+    except TransientConflict as e:
+        return _response(503, {"error": str(e)})
     except Exception:
         log.exception("unhandled error route=%s examId=%s", route, exam_id)
         return _response(500, {"error": "internal error"})

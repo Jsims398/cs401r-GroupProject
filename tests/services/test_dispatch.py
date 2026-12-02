@@ -109,3 +109,15 @@ def test_log_line_has_no_token_or_metrics(sent, caplog):
     assert "test-token" not in caplog.text
     assert "0.91" not in caplog.text
     assert '"action": "dispatch"' in caplog.text
+
+
+def test_package_not_completed_skipped(sent):
+    result = dispatch.handler(event(ModelPackageStatus="InProgress"), None)
+    assert result == {"dispatched": False, "reason": "package InProgress"}
+    assert sent == []
+
+
+def test_package_with_stage_already_set_skipped(sent):
+    result = dispatch.handler(event(stage="shadow"), None)
+    assert result == {"dispatched": False, "reason": "already staged as shadow"}
+    assert sent == []

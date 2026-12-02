@@ -13,6 +13,11 @@ data "aws_region" "current" {}
 locals {
   prefix        = "${var.project}-${var.environment}"
   function_name = "${local.prefix}-model-release-dispatch"
+  # Only the default branch (repository_dispatch, push) and pull_request events may assume the role.
+  github_oidc_subjects = coalesce(var.github_oidc_subjects, [
+    "repo:${var.github_repo}:ref:refs/heads/main",
+    "repo:${var.github_repo}:pull_request",
+  ])
   package_arns = [
     for g in var.model_group_names :
     "arn:aws:sagemaker:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:model-package/${g}/*"
@@ -109,6 +114,7 @@ resource "aws_cloudwatch_event_rule" "pending_model" {
     detail = {
       ModelPackageGroupName = var.model_group_names
       ModelApprovalStatus   = ["PendingManualApproval"]
+      ModelPackageStatus    = ["Completed"]
     }
   })
 }
@@ -146,7 +152,7 @@ resource "aws_iam_role" "github" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
-        StringLike   = { "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*" }
+        StringLike   = { "token.actions.githubusercontent.com:sub" = local.github_oidc_subjects }
       }
     }]
   })

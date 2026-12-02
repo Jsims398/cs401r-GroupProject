@@ -125,6 +125,15 @@ resource "aws_iam_role_policy" "ingest" {
         ]
       },
       {
+        # Without ListBucket, S3 answers HEAD on a missing key with 403, not 404, and
+        # /complete probes four modality prefixes.
+        Sid       = "ListRawUploads"
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = var.data_bucket_arn
+        Condition = { StringLike = { "s3:prefix" = ["app-uploads/raw/*"] } }
+      },
+      {
         Sid      = "CheckUploads"
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
@@ -167,7 +176,7 @@ resource "aws_lambda_function" "ingest" {
   handler          = "ingest.handler.handler"
   filename         = data.archive_file.services.output_path
   source_code_hash = data.archive_file.services.output_base64sha256
-  timeout          = 15
+  timeout          = 25 # under the 29 s API Gateway limit; stale decisions are re-sent anyway
   memory_size      = 256
 
   environment {

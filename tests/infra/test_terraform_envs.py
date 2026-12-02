@@ -41,3 +41,19 @@ def test_model_release_outputs_declared(env):
 def test_ingest_api_outputs_declared(env):
     assert {"api_invoke_url", "rest_api_id", "api_key_value", "trials_table_name",
             "outcomes_table_name", "trial_admin_function_name"} <= declared_outputs(env)
+
+
+def test_pending_rule_matches_only_completed_packages():
+    text = (ROOT / "infrastructure/modules/model_release/main.tf").read_text(encoding="utf-8")
+    assert 'ModelPackageStatus    = ["Completed"]' in text
+
+
+def test_github_oidc_trust_limited_to_main_and_pull_requests():
+    text = (ROOT / "infrastructure/modules/model_release/main.tf").read_text(encoding="utf-8")
+    assert 'repo:${var.github_repo}:*"' not in text
+    assert "github_oidc_subjects" in text
+
+
+def test_ingest_role_can_list_raw_uploads_so_missing_keys_are_404():
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    assert '"s3:ListBucket"' in text and '"app-uploads/raw/*"' in text

@@ -40,6 +40,10 @@ aws secretsmanager put-secret-value \
 In `Jsims398/cs401r-android-app` → Settings → Secrets and variables → Actions → Variables:
 `AWS_MODEL_RELEASE_ROLE_ARN` = `terraform output -raw github_role_arn`.
 
+Only workflows on `main` (including `repository_dispatch`) and `pull_request` events can assume the role
+(`github_oidc_subjects` in `modules/model_release`). The dispatch Lambda caches the token per
+container: after rotating it, redeploy or wait for new containers.
+
 ## 5. Training pipeline contract (Phase 4.3)
 
 When the pipeline registers a model package it must set `CustomerMetadataProperties`:

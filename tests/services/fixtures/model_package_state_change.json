@@ -6,7 +6,9 @@
   "account": "000000000000",
   "time": "2026-12-01T12:00:00Z",
   "region": "us-east-1",
-  "resources": ["arn:aws:sagemaker:us-east-1:000000000000:model-package/ai-for-life-local-lung/7"],
+  "resources": [
+    "arn:aws:sagemaker:us-east-1:000000000000:model-package/ai-for-life-local-lung/7"
+  ],
   "detail": {
     "ModelPackageGroupName": "ai-for-life-local-lung",
     "ModelPackageVersion": 7,
@@ -16,6 +18,7 @@
       "modality": "lung",
       "artifacts_uri": "s3://ai-for-life-local-artifacts/models/lung/7/",
       "metrics": "{\"accuracy\": 0.91}"
-    }
+    },
+    "ModelPackageStatus": "Completed"
   }
 }

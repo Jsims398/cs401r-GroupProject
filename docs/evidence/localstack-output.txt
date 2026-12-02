@@ -1,5 +1,5 @@
 == AI for Life - LocalStack validation ==
-date: 2026-12-02T05:39:05Z
+date: 2026-12-02T05:52:59Z
 
 == terraform init ==
 Initializing the backend...
@@ -25,731 +25,268 @@ commands will detect it and remind you to do so if necessary.
 == terraform apply ==
 module.model_release.data.archive_file.services: Reading...
 module.ingest_api.data.archive_file.services: Reading...
-module.model_release.data.archive_file.services: Read complete after 0s [id=96db0744ec011682a0379837c8493bc58593056d]
-module.ingest_api.data.archive_file.services: Read complete after 0s [id=96db0744ec011682a0379837c8493bc58593056d]
-module.iam.data.aws_region.current: Reading...
-module.data_bucket.data.aws_caller_identity.current: Reading...
+module.ingest_api.data.archive_file.services: Read complete after 0s [id=10ded72b0ac7eedb844d91df5e675f5fa3cdb388]
+module.model_release.data.archive_file.services: Read complete after 0s [id=10ded72b0ac7eedb844d91df5e675f5fa3cdb388]
 module.ingest_api.data.aws_iam_policy_document.lambda_trust: Reading...
 module.artifacts_bucket.data.aws_caller_identity.current: Reading...
+module.model_release.data.aws_caller_identity.current: Reading...
 module.model_release.data.aws_region.current: Reading...
+module.model_release.aws_cloudwatch_log_group.dispatch: Refreshing state... [id=/aws/lambda/ai-for-life-local-model-release-dispatch]
+module.iam.data.aws_region.current: Reading...
+module.vpc.aws_vpc.this: Refreshing state... [id=vpc-d5c77f1817d696914]
+module.ingest_api.aws_cloudwatch_log_group.ingest: Refreshing state... [id=/aws/lambda/ai-for-life-local-ingest]
+module.ingest_api.aws_api_gateway_rest_api.this: Refreshing state... [id=o7yndvyqlc]
+module.model_release.aws_iam_role.dispatch: Refreshing state... [id=ai-for-life-local-ModelReleaseDispatch]
+module.iam.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.model_release.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.ingest_api.data.aws_iam_policy_document.lambda_trust: Read complete after 0s [id=2690255455]
+module.data_bucket.data.aws_caller_identity.current: Reading...
+module.ingest_api.aws_api_gateway_api_key.app: Refreshing state... [id=95y1rt4cu3]
+module.model_release.aws_secretsmanager_secret.github_token: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi]
+module.model_release.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.vpc.data.aws_region.current: Reading...
+module.vpc.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.data_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
 module.iam.data.aws_caller_identity.current: Reading...
 module.model_release.aws_cloudwatch_event_rule.pending_model: Refreshing state... [id=ai-for-life-local-model-pending-approval]
-module.model_release.aws_cloudwatch_log_group.dispatch: Refreshing state... [id=/aws/lambda/ai-for-life-local-model-release-dispatch]
-module.model_release.aws_iam_role.dispatch: Refreshing state... [id=ai-for-life-local-ModelReleaseDispatch]
-module.vpc.aws_vpc.this: Refreshing state... [id=vpc-d5c77f1817d696914]
-module.model_release.data.aws_region.current: Read complete after 0s [id=us-east-1]
-module.iam.data.aws_region.current: Read complete after 0s [id=us-east-1]
-module.ingest_api.data.aws_iam_policy_document.lambda_trust: Read complete after 0s [id=2690255455]
-module.model_release.aws_secretsmanager_secret.github_token: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi]
-module.model_release.data.aws_caller_identity.current: Reading...
-module.iam.aws_iam_role.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer]
-module.model_release.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
 module.artifacts_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
-module.data_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
-module.iam.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
-module.vpc.data.aws_region.current: Reading...
-module.model_release.aws_iam_openid_connect_provider.github[0]: Refreshing state... [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
-module.vpc.data.aws_region.current: Read complete after 0s [id=us-east-1]
 module.kms.aws_kms_key.this: Refreshing state... [id=98b77167-7efc-4c90-882a-16e6a057eb87]
-module.iam.aws_iam_role.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader]
-module.artifacts_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.ingest_api.aws_cloudwatch_log_group.admin: Refreshing state... [id=/aws/lambda/ai-for-life-local-trial-admin]
+module.model_release.aws_iam_openid_connect_provider.github[0]: Refreshing state... [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.iam.aws_iam_role.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer]
+module.iam.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.ingest_api.aws_iam_role.ingest: Refreshing state... [id=ai-for-life-local-IngestApi]
+module.ingest_api.aws_iam_role.admin: Refreshing state... [id=ai-for-life-local-TrialAdmin]
+module.ingest_api.aws_api_gateway_resource.exams: Refreshing state... [id=wr3bfuvu2w]
+module.ingest_api.aws_api_gateway_resource.uploads: Refreshing state... [id=rbgd03fuxw]
 module.data_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
-module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
-module.artifacts_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
-module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
 module.model_release.aws_iam_role.github[0]: Refreshing state... [id=ai-for-life-local-GitHubModelRelease]
+module.ingest_api.aws_api_gateway_resource.exam: Refreshing state... [id=2svbfqsqbw]
+module.artifacts_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.iam.aws_iam_role.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader]
+module.ingest_api.aws_api_gateway_resource.upload_exam: Refreshing state... [id=ma9y69lahc]
+module.ingest_api.aws_api_gateway_resource.label: Refreshing state... [id=1mzor1eq9c]
 module.data_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
 module.data_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
-module.data_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.ingest_api.aws_api_gateway_resource.complete: Refreshing state... [id=7whpxkk0bi]
 module.model_release.aws_iam_role_policy.dispatch: Refreshing state... [id=ai-for-life-local-ModelReleaseDispatch:dispatch]
-module.model_release.aws_lambda_function.dispatch: Refreshing state... [id=ai-for-life-local-model-release-dispatch]
+module.data_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.ingest_api.aws_api_gateway_method.post["label"]: Refreshing state... [id=agm-o7yndvyqlc-1mzor1eq9c-POST]
+module.ingest_api.aws_api_gateway_method.post["complete"]: Refreshing state... [id=agm-o7yndvyqlc-7whpxkk0bi-POST]
+module.ingest_api.aws_api_gateway_method.post["uploads"]: Refreshing state... [id=agm-o7yndvyqlc-rbgd03fuxw-POST]
+module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
 module.kms.aws_kms_alias.this: Refreshing state... [id=alias/ai-for-life-local]
-module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.model_release.aws_lambda_function.dispatch: Refreshing state... [id=ai-for-life-local-model-release-dispatch]
 module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
 module.iam.aws_iam_policy.data_uploader: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy]
-module.model_release.aws_lambda_permission.events: Refreshing state... [id=AllowEventBridge]
 module.iam.aws_iam_policy.ml_engineer: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy]
-module.model_release.aws_cloudwatch_event_target.dispatch: Refreshing state... [id=ai-for-life-local-model-pending-approval-terraform-20261202052219278300000002]
-module.data_bucket.aws_s3_object.prefixes["processed/"]: Refreshing state... [id=processed/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Refreshing state... [id=app-uploads/quarantine/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Refreshing state... [id=app-uploads/raw/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Refreshing state... [id=app-uploads/labeled/]
-module.data_bucket.aws_s3_object.prefixes["datasets/"]: Refreshing state... [id=datasets/]
+module.ingest_api.aws_dynamodb_table.outcomes: Refreshing state... [id=ai-for-life-local-label-outcomes]
+module.ingest_api.aws_dynamodb_table.trials: Refreshing state... [id=ai-for-life-local-shadow-trials]
+module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
 module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Refreshing state... [id=models/baseline/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Refreshing state... [id=models/]
 module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Refreshing state... [id=code/]
 module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Refreshing state... [id=pipeline/]
-module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Refreshing state... [id=models/]
-module.model_release.aws_iam_role_policy.github[0]: Refreshing state... [id=ai-for-life-local-GitHubModelRelease:model-release]
-module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-670df766e862858fd]
+module.model_release.aws_lambda_permission.events: Refreshing state... [id=AllowEventBridge]
+module.model_release.aws_cloudwatch_event_target.dispatch: Refreshing state... [id=ai-for-life-local-model-pending-approval-terraform-20261202052219278300000002]
+module.data_bucket.aws_s3_object.prefixes["datasets/"]: Refreshing state... [id=datasets/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Refreshing state... [id=app-uploads/labeled/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Refreshing state... [id=app-uploads/raw/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Refreshing state... [id=app-uploads/quarantine/]
+module.data_bucket.aws_s3_object.prefixes["processed/"]: Refreshing state... [id=processed/]
 module.vpc.aws_route_table.private: Refreshing state... [id=rtb-3db2bdc81a873d91c]
-module.vpc.aws_subnet.private: Refreshing state... [id=subnet-33c660f08a0b17074]
-module.vpc.aws_subnet.public: Refreshing state... [id=subnet-56ab53bedff697e24]
 module.vpc.aws_security_group.sagemaker: Refreshing state... [id=sg-ff129d45201f548e2]
-module.iam.aws_iam_role_policy_attachment.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer-20261202052222836000000004]
+module.vpc.aws_subnet.public: Refreshing state... [id=subnet-56ab53bedff697e24]
+module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-670df766e862858fd]
+module.vpc.aws_subnet.private: Refreshing state... [id=subnet-33c660f08a0b17074]
+module.model_release.aws_iam_role_policy.github[0]: Refreshing state... [id=ai-for-life-local-GitHubModelRelease:model-release]
 module.iam.aws_iam_role_policy_attachment.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader-20261202052222836000000003]
-module.vpc.aws_route_table_association.private: Refreshing state... [id=rtbassoc-924ebb38279db02d6]
+module.iam.aws_iam_role_policy_attachment.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer-20261202052222836000000004]
 module.vpc.aws_route_table.public: Refreshing state... [id=rtb-436bd89236eb43c5f]
+module.vpc.aws_route_table_association.private: Refreshing state... [id=rtbassoc-924ebb38279db02d6]
 module.vpc.aws_route_table_association.public: Refreshing state... [id=rtbassoc-f95b467ea0fe33f68]
+module.ingest_api.aws_iam_role_policy.admin: Refreshing state... [id=ai-for-life-local-TrialAdmin:trial-admin]
+module.ingest_api.aws_iam_role_policy.ingest: Refreshing state... [id=ai-for-life-local-IngestApi:ingest]
+module.ingest_api.aws_lambda_function.admin: Refreshing state... [id=ai-for-life-local-trial-admin]
+module.ingest_api.aws_lambda_function.ingest: Refreshing state... [id=ai-for-life-local-ingest]
+module.ingest_api.aws_lambda_permission.api: Refreshing state... [id=AllowApiGateway]
+aws_iam_role_policy.github_trial_admin: Refreshing state... [id=ai-for-life-local-GitHubModelRelease:trial-admin-invoke]
+module.ingest_api.aws_api_gateway_integration.post["uploads"]: Refreshing state... [id=agi-o7yndvyqlc-rbgd03fuxw-POST]
+module.ingest_api.aws_api_gateway_integration.post["complete"]: Refreshing state... [id=agi-o7yndvyqlc-7whpxkk0bi-POST]
+module.ingest_api.aws_api_gateway_integration.post["label"]: Refreshing state... [id=agi-o7yndvyqlc-1mzor1eq9c-POST]
+module.ingest_api.aws_api_gateway_deployment.this: Refreshing state... [id=c6bbsiv4rj]
+module.ingest_api.aws_api_gateway_stage.v1: Refreshing state... [id=ags-o7yndvyqlc-v1]
+module.ingest_api.aws_api_gateway_usage_plan.app: Refreshing state... [id=1c8hvdppdj]
+module.ingest_api.aws_api_gateway_usage_plan_key.app: Refreshing state... [id=95y1rt4cu3]
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
-  + create
   ~ update in-place
 
 Terraform will perform the following actions:
 
-  # aws_iam_role_policy.github_trial_admin will be created
-  + resource "aws_iam_role_policy" "github_trial_admin" {
-      + id          = (known after apply)
-      + name        = "trial-admin-invoke"
-      + name_prefix = (known after apply)
-      + policy      = (known after apply)
-      + role        = "ai-for-life-local-GitHubModelRelease"
-    }
-
-  # module.ingest_api.aws_api_gateway_api_key.app will be created
-  + resource "aws_api_gateway_api_key" "app" {
-      + arn               = (known after apply)
-      + created_date      = (known after apply)
-      + description       = "Key entered in the app Settings page"
-      + enabled           = true
-      + id                = (known after apply)
-      + last_updated_date = (known after apply)
-      + name              = "ai-for-life-local-app"
-      + tags_all          = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + value             = (sensitive value)
-    }
-
-  # module.ingest_api.aws_api_gateway_deployment.this will be created
-  + resource "aws_api_gateway_deployment" "this" {
-      + created_date  = (known after apply)
-      + execution_arn = (known after apply)
-      + id            = (known after apply)
-      + invoke_url    = (known after apply)
-      + rest_api_id   = (known after apply)
-      + triggers      = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_integration.post["complete"] will be created
-  + resource "aws_api_gateway_integration" "post" {
-      + cache_namespace         = (known after apply)
-      + connection_type         = "INTERNET"
-      + http_method             = "POST"
-      + id                      = (known after apply)
-      + integration_http_method = "POST"
-      + passthrough_behavior    = (known after apply)
-      + resource_id             = (known after apply)
-      + rest_api_id             = (known after apply)
-      + timeout_milliseconds    = 29000
-      + type                    = "AWS_PROXY"
-      + uri                     = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_integration.post["label"] will be created
-  + resource "aws_api_gateway_integration" "post" {
-      + cache_namespace         = (known after apply)
-      + connection_type         = "INTERNET"
-      + http_method             = "POST"
-      + id                      = (known after apply)
-      + integration_http_method = "POST"
-      + passthrough_behavior    = (known after apply)
-      + resource_id             = (known after apply)
-      + rest_api_id             = (known after apply)
-      + timeout_milliseconds    = 29000
-      + type                    = "AWS_PROXY"
-      + uri                     = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_integration.post["uploads"] will be created
-  + resource "aws_api_gateway_integration" "post" {
-      + cache_namespace         = (known after apply)
-      + connection_type         = "INTERNET"
-      + http_method             = "POST"
-      + id                      = (known after apply)
-      + integration_http_method = "POST"
-      + passthrough_behavior    = (known after apply)
-      + resource_id             = (known after apply)
-      + rest_api_id             = (known after apply)
-      + timeout_milliseconds    = 29000
-      + type                    = "AWS_PROXY"
-      + uri                     = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_method.post["complete"] will be created
-  + resource "aws_api_gateway_method" "post" {
-      + api_key_required = true
-      + authorization    = "NONE"
-      + http_method      = "POST"
-      + id               = (known after apply)
-      + resource_id      = (known after apply)
-      + rest_api_id      = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_method.post["label"] will be created
-  + resource "aws_api_gateway_method" "post" {
-      + api_key_required = true
-      + authorization    = "NONE"
-      + http_method      = "POST"
-      + id               = (known after apply)
-      + resource_id      = (known after apply)
-      + rest_api_id      = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_method.post["uploads"] will be created
-  + resource "aws_api_gateway_method" "post" {
-      + api_key_required = true
-      + authorization    = "NONE"
-      + http_method      = "POST"
-      + id               = (known after apply)
-      + resource_id      = (known after apply)
-      + rest_api_id      = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.complete will be created
-  + resource "aws_api_gateway_resource" "complete" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "complete"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.exam will be created
-  + resource "aws_api_gateway_resource" "exam" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "{examId}"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.exams will be created
-  + resource "aws_api_gateway_resource" "exams" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "exams"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.label will be created
-  + resource "aws_api_gateway_resource" "label" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "label"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.upload_exam will be created
-  + resource "aws_api_gateway_resource" "upload_exam" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "{examId}"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_resource.uploads will be created
-  + resource "aws_api_gateway_resource" "uploads" {
-      + id          = (known after apply)
-      + parent_id   = (known after apply)
-      + path        = (known after apply)
-      + path_part   = "uploads"
-      + rest_api_id = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_rest_api.this will be created
-  + resource "aws_api_gateway_rest_api" "this" {
-      + api_key_source               = (known after apply)
-      + arn                          = (known after apply)
-      + binary_media_types           = (known after apply)
-      + created_date                 = (known after apply)
-      + description                  = "DxAI app ingest and clinician label API"
-      + disable_execute_api_endpoint = (known after apply)
-      + execution_arn                = (known after apply)
-      + id                           = (known after apply)
-      + minimum_compression_size     = (known after apply)
-      + name                         = "ai-for-life-local-ingest-api"
-      + policy                       = (known after apply)
-      + root_resource_id             = (known after apply)
-      + tags_all                     = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-
-      + endpoint_configuration {
-          + ip_address_type  = (known after apply)
-          + types            = [
-              + "REGIONAL",
-            ]
-          + vpc_endpoint_ids = (known after apply)
-        }
-    }
-
-  # module.ingest_api.aws_api_gateway_stage.v1 will be created
-  + resource "aws_api_gateway_stage" "v1" {
-      + arn           = (known after apply)
-      + deployment_id = (known after apply)
-      + execution_arn = (known after apply)
-      + id            = (known after apply)
-      + invoke_url    = (known after apply)
-      + rest_api_id   = (known after apply)
-      + stage_name    = "v1"
-      + tags_all      = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + web_acl_arn   = (known after apply)
-    }
-
-  # module.ingest_api.aws_api_gateway_usage_plan.app will be created
-  + resource "aws_api_gateway_usage_plan" "app" {
-      + arn      = (known after apply)
-      + id       = (known after apply)
-      + name     = "ai-for-life-local-app"
-      + tags_all = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-
-      + api_stages {
-          + api_id = (known after apply)
-          + stage  = "v1"
-        }
-
-      + throttle_settings {
-          + burst_limit = 10
-          + rate_limit  = 5
-        }
-    }
-
-  # module.ingest_api.aws_api_gateway_usage_plan_key.app will be created
-  + resource "aws_api_gateway_usage_plan_key" "app" {
-      + id            = (known after apply)
-      + key_id        = (known after apply)
-      + key_type      = "API_KEY"
-      + name          = (known after apply)
-      + usage_plan_id = (known after apply)
-      + value         = (known after apply)
-    }
-
-  # module.ingest_api.aws_cloudwatch_log_group.admin will be created
-  + resource "aws_cloudwatch_log_group" "admin" {
-      + arn               = (known after apply)
-      + id                = (known after apply)
-      + log_group_class   = (known after apply)
-      + name              = "/aws/lambda/ai-for-life-local-trial-admin"
-      + name_prefix       = (known after apply)
-      + retention_in_days = 14
-      + skip_destroy      = false
-      + tags_all          = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-    }
-
-  # module.ingest_api.aws_cloudwatch_log_group.ingest will be created
-  + resource "aws_cloudwatch_log_group" "ingest" {
-      + arn               = (known after apply)
-      + id                = (known after apply)
-      + log_group_class   = (known after apply)
-      + name              = "/aws/lambda/ai-for-life-local-ingest"
-      + name_prefix       = (known after apply)
-      + retention_in_days = 14
-      + skip_destroy      = false
-      + tags_all          = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-    }
-
-  # module.ingest_api.aws_dynamodb_table.outcomes will be created
-  + resource "aws_dynamodb_table" "outcomes" {
-      + arn              = (known after apply)
-      + billing_mode     = "PAY_PER_REQUEST"
-      + hash_key         = "examId"
-      + id               = (known after apply)
-      + name             = "ai-for-life-local-label-outcomes"
-      + read_capacity    = (known after apply)
-      + stream_arn       = (known after apply)
-      + stream_label     = (known after apply)
-      + stream_view_type = (known after apply)
-      + tags_all         = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + write_capacity   = (known after apply)
-
-      + attribute {
-          + name = "examId"
-          + type = "S"
-        }
-      + attribute {
-          + name = "trial"
-          + type = "S"
-        }
-
-      + global_secondary_index {
-          + hash_key           = "trial"
-          + name               = "trial-index"
-          + non_key_attributes = []
-          + projection_type    = "ALL"
-          + read_capacity      = (known after apply)
-          + write_capacity     = (known after apply)
-            # (1 unchanged attribute hidden)
-        }
-
-      + point_in_time_recovery {
-          + enabled                 = false
-          + recovery_period_in_days = (known after apply)
-        }
-
-      + server_side_encryption {
-          + enabled     = true
-          + kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/98b77167-7efc-4c90-882a-16e6a057eb87"
-        }
-
-      + ttl (known after apply)
-    }
-
-  # module.ingest_api.aws_dynamodb_table.trials will be created
-  + resource "aws_dynamodb_table" "trials" {
-      + arn              = (known after apply)
-      + billing_mode     = "PAY_PER_REQUEST"
-      + hash_key         = "modality"
-      + id               = (known after apply)
-      + name             = "ai-for-life-local-shadow-trials"
-      + range_key        = "pair"
-      + read_capacity    = (known after apply)
-      + stream_arn       = (known after apply)
-      + stream_label     = (known after apply)
-      + stream_view_type = (known after apply)
-      + tags_all         = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + write_capacity   = (known after apply)
-
-      + attribute {
-          + name = "modality"
-          + type = "S"
-        }
-      + attribute {
-          + name = "pair"
-          + type = "S"
-        }
-
-      + point_in_time_recovery {
-          + enabled                 = false
-          + recovery_period_in_days = (known after apply)
-        }
-
-      + server_side_encryption {
-          + enabled     = true
-          + kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/98b77167-7efc-4c90-882a-16e6a057eb87"
-        }
-
-      + ttl (known after apply)
-    }
-
-  # module.ingest_api.aws_iam_role.admin will be created
-  + resource "aws_iam_role" "admin" {
-      + arn                   = (known after apply)
-      + assume_role_policy    = jsonencode(
-            {
-              + Statement = [
-                  + {
-                      + Action    = "sts:AssumeRole"
-                      + Effect    = "Allow"
-                      + Principal = {
-                          + Service = "lambda.amazonaws.com"
-                        }
+  # module.ingest_api.aws_iam_role_policy.ingest will be updated in-place
+  ~ resource "aws_iam_role_policy" "ingest" {
+        id          = "ai-for-life-local-IngestApi:ingest"
+        name        = "ingest"
+      ~ policy      = jsonencode(
+          ~ {
+              ~ Statement = [
+                    # (1 unchanged element hidden)
+                    {
+                        Action   = [
+                            "s3:PutObject",
+                        ]
+                        Effect   = "Allow"
+                        Resource = [
+                            "arn:aws:s3:::ai-for-life-local-data-000000000000/app-uploads/raw/*",
+                            "arn:aws:s3:::ai-for-life-local-data-000000000000/app-uploads/labeled/*",
+                        ]
+                        Sid      = "WriteUploadsAndLabels"
                     },
+                  + {
+                      + Action    = "s3:ListBucket"
+                      + Condition = {
+                          + StringLike = {
+                              + "s3:prefix" = [
+                                  + "app-uploads/raw/*",
+                                ]
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "arn:aws:s3:::ai-for-life-local-data-000000000000"
+                      + Sid       = "ListRawUploads"
+                    },
+                    {
+                        Action   = [
+                            "s3:GetObject",
+                        ]
+                        Effect   = "Allow"
+                        Resource = "arn:aws:s3:::ai-for-life-local-data-000000000000/app-uploads/raw/*"
+                        Sid      = "CheckUploads"
+                    },
+                    # (3 unchanged elements hidden)
                 ]
-              + Version   = "2012-10-17"
+                # (1 unchanged attribute hidden)
             }
         )
-      + create_date           = (known after apply)
-      + force_detach_policies = false
-      + id                    = (known after apply)
-      + managed_policy_arns   = (known after apply)
-      + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-TrialAdmin"
-      + name_prefix           = (known after apply)
-      + path                  = "/"
-      + tags_all              = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + unique_id             = (known after apply)
-
-      + inline_policy (known after apply)
+        # (2 unchanged attributes hidden)
     }
 
-  # module.ingest_api.aws_iam_role.ingest will be created
-  + resource "aws_iam_role" "ingest" {
-      + arn                   = (known after apply)
-      + assume_role_policy    = jsonencode(
-            {
-              + Statement = [
-                  + {
-                      + Action    = "sts:AssumeRole"
-                      + Effect    = "Allow"
-                      + Principal = {
-                          + Service = "lambda.amazonaws.com"
-                        }
-                    },
-                ]
-              + Version   = "2012-10-17"
-            }
-        )
-      + create_date           = (known after apply)
-      + force_detach_policies = false
-      + id                    = (known after apply)
-      + managed_policy_arns   = (known after apply)
-      + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-IngestApi"
-      + name_prefix           = (known after apply)
-      + path                  = "/"
-      + tags_all              = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + unique_id             = (known after apply)
-
-      + inline_policy (known after apply)
-    }
-
-  # module.ingest_api.aws_iam_role_policy.admin will be created
-  + resource "aws_iam_role_policy" "admin" {
-      + id          = (known after apply)
-      + name        = "trial-admin"
-      + name_prefix = (known after apply)
-      + policy      = (known after apply)
-      + role        = (known after apply)
-    }
-
-  # module.ingest_api.aws_iam_role_policy.ingest will be created
-  + resource "aws_iam_role_policy" "ingest" {
-      + id          = (known after apply)
-      + name        = "ingest"
-      + name_prefix = (known after apply)
-      + policy      = (known after apply)
-      + role        = (known after apply)
-    }
-
-  # module.ingest_api.aws_lambda_function.admin will be created
-  + resource "aws_lambda_function" "admin" {
-      + architectures                  = (known after apply)
-      + arn                            = (known after apply)
-      + code_sha256                    = (known after apply)
-      + description                    = "Supersede / close shadow trials (called by app repo workflows)"
-      + filename                       = "../../modules/ingest_api/.build/ai-for-life-local-ingest.zip"
-      + function_name                  = "ai-for-life-local-trial-admin"
-      + handler                        = "shadow_trials.admin.handler"
-      + id                             = (known after apply)
-      + invoke_arn                     = (known after apply)
-      + last_modified                  = (known after apply)
-      + memory_size                    = 128
-      + package_type                   = "Zip"
-      + publish                        = false
-      + qualified_arn                  = (known after apply)
-      + qualified_invoke_arn           = (known after apply)
-      + reserved_concurrent_executions = -1
-      + role                           = (known after apply)
-      + runtime                        = "python3.12"
-      + signing_job_arn                = (known after apply)
-      + signing_profile_version_arn    = (known after apply)
-      + skip_destroy                   = false
-      + source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
-      + source_code_size               = (known after apply)
-      + tags_all                       = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + timeout                        = 15
-      + version                        = (known after apply)
-
-      + environment {
-          + variables = {
-              + "TRIALS_TABLE" = "ai-for-life-local-shadow-trials"
-            }
-        }
-
-      + ephemeral_storage (known after apply)
-
-      + logging_config (known after apply)
-
-      + tracing_config (known after apply)
-    }
-
-  # module.ingest_api.aws_lambda_function.ingest will be created
-  + resource "aws_lambda_function" "ingest" {
-      + architectures                  = (known after apply)
-      + arn                            = (known after apply)
-      + code_sha256                    = (known after apply)
-      + description                    = "App ingest + clinician label API"
-      + filename                       = "../../modules/ingest_api/.build/ai-for-life-local-ingest.zip"
-      + function_name                  = "ai-for-life-local-ingest"
-      + handler                        = "ingest.handler.handler"
-      + id                             = (known after apply)
-      + invoke_arn                     = (known after apply)
-      + last_modified                  = (known after apply)
-      + memory_size                    = 256
-      + package_type                   = "Zip"
-      + publish                        = false
-      + qualified_arn                  = (known after apply)
-      + qualified_invoke_arn           = (known after apply)
-      + reserved_concurrent_executions = -1
-      + role                           = (known after apply)
-      + runtime                        = "python3.12"
-      + signing_job_arn                = (known after apply)
-      + signing_profile_version_arn    = (known after apply)
-      + skip_destroy                   = false
-      + source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
-      + source_code_size               = (known after apply)
-      + tags_all                       = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + timeout                        = 15
-      + version                        = (known after apply)
-
-      + environment {
-          + variables = {
-              + "DATA_BUCKET"             = "ai-for-life-local-data-000000000000"
-              + "GITHUB_API_URL"          = "http://host.docker.internal:8765"
-              + "GITHUB_REPO"             = "Jsims398/cs401r-android-app"
-              + "GITHUB_TOKEN_SECRET_ARN" = "arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi"
-              + "N_MAX"                   = "10"
-              + "N_MIN"                   = "6"
-              + "OUTCOMES_TABLE"          = "ai-for-life-local-label-outcomes"
-              + "P_MAX"                   = "0.05"
-              + "S3_ENDPOINT_URL"         = "http://s3.localhost.localstack.cloud:4566"
-              + "TRIALS_TABLE"            = "ai-for-life-local-shadow-trials"
-            }
-        }
-
-      + ephemeral_storage (known after apply)
-
-      + logging_config (known after apply)
-
-      + tracing_config (known after apply)
-    }
-
-  # module.ingest_api.aws_lambda_permission.api will be created
-  + resource "aws_lambda_permission" "api" {
-      + action              = "lambda:InvokeFunction"
-      + function_name       = "ai-for-life-local-ingest"
-      + id                  = (known after apply)
-      + principal           = "apigateway.amazonaws.com"
-      + source_arn          = (known after apply)
-      + statement_id        = "AllowApiGateway"
-      + statement_id_prefix = (known after apply)
-    }
-
-  # module.model_release.aws_lambda_function.dispatch will be updated in-place
-  ~ resource "aws_lambda_function" "dispatch" {
-        id                             = "ai-for-life-local-model-release-dispatch"
-      ~ last_modified                  = "2026-12-02T05:22:14.226629+0000" -> (known after apply)
-      ~ source_code_hash               = "4CRpZS9kQw/EBYU4Z/Fdkh/oMoH4PYaP8HfuQD38h8w=" -> "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
+  # module.ingest_api.aws_lambda_function.admin will be updated in-place
+  ~ resource "aws_lambda_function" "admin" {
+        id                             = "ai-for-life-local-trial-admin"
+      ~ last_modified                  = "2026-12-02T05:39:19.903248+0000" -> (known after apply)
+      ~ source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w=" -> "APQDO1j/eQ2nfly1v0ZgcQy4KOg+ZLRoFQyTpDwPgYE="
         tags                           = {}
         # (27 unchanged attributes hidden)
 
         # (4 unchanged blocks hidden)
     }
 
-Plan: 30 to add, 1 to change, 0 to destroy.
+  # module.ingest_api.aws_lambda_function.ingest will be updated in-place
+  ~ resource "aws_lambda_function" "ingest" {
+        id                             = "ai-for-life-local-ingest"
+      ~ last_modified                  = "2026-12-02T05:39:24.999287+0000" -> (known after apply)
+      ~ source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w=" -> "APQDO1j/eQ2nfly1v0ZgcQy4KOg+ZLRoFQyTpDwPgYE="
+        tags                           = {}
+      ~ timeout                        = 15 -> 25
+        # (26 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # module.model_release.aws_cloudwatch_event_rule.pending_model will be updated in-place
+  ~ resource "aws_cloudwatch_event_rule" "pending_model" {
+      ~ event_pattern       = jsonencode(
+          ~ {
+              ~ detail      = {
+                  + ModelPackageStatus    = [
+                      + "Completed",
+                    ]
+                    # (2 unchanged attributes hidden)
+                }
+                # (2 unchanged attributes hidden)
+            }
+        )
+        id                  = "ai-for-life-local-model-pending-approval"
+        name                = "ai-for-life-local-model-pending-approval"
+        tags                = {}
+        # (10 unchanged attributes hidden)
+    }
+
+  # module.model_release.aws_iam_role.github[0] will be updated in-place
+  ~ resource "aws_iam_role" "github" {
+      ~ assume_role_policy    = jsonencode(
+          ~ {
+              ~ Statement = [
+                  ~ {
+                      ~ Condition = {
+                          ~ StringLike   = {
+                              ~ "token.actions.githubusercontent.com:sub" = "repo:Jsims398/cs401r-android-app:*" -> [
+                                  + "repo:Jsims398/cs401r-android-app:ref:refs/heads/main",
+                                  + "repo:Jsims398/cs401r-android-app:pull_request",
+                                ]
+                            }
+                            # (1 unchanged attribute hidden)
+                        }
+                        # (3 unchanged attributes hidden)
+                    },
+                ]
+                # (1 unchanged attribute hidden)
+            }
+        )
+        id                    = "ai-for-life-local-GitHubModelRelease"
+        name                  = "ai-for-life-local-GitHubModelRelease"
+        tags                  = {}
+        # (11 unchanged attributes hidden)
+
+        # (2 unchanged blocks hidden)
+    }
+
+  # module.model_release.aws_lambda_function.dispatch will be updated in-place
+  ~ resource "aws_lambda_function" "dispatch" {
+        id                             = "ai-for-life-local-model-release-dispatch"
+      ~ last_modified                  = "2026-12-02T05:39:14.799644+0000" -> (known after apply)
+      ~ source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w=" -> "APQDO1j/eQ2nfly1v0ZgcQy4KOg+ZLRoFQyTpDwPgYE="
+        tags                           = {}
+        # (27 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 6 to change, 0 to destroy.
 
 Changes to Outputs:
-  + api_invoke_url            = (known after apply)
-  + api_key_value             = (sensitive value)
-  + ingest_function_name      = "ai-for-life-local-ingest"
-  + outcomes_table_name       = "ai-for-life-local-label-outcomes"
-  + rest_api_id               = (known after apply)
-  + trial_admin_function_name = "ai-for-life-local-trial-admin"
-  + trials_table_name         = "ai-for-life-local-shadow-trials"
-module.ingest_api.aws_cloudwatch_log_group.ingest: Creating...
-module.ingest_api.aws_cloudwatch_log_group.admin: Creating...
-module.ingest_api.aws_iam_role.admin: Creating...
-module.ingest_api.aws_api_gateway_api_key.app: Creating...
-module.ingest_api.aws_iam_role.ingest: Creating...
-module.ingest_api.aws_api_gateway_rest_api.this: Creating...
-module.ingest_api.aws_dynamodb_table.trials: Creating...
-module.ingest_api.aws_dynamodb_table.outcomes: Creating...
+  ~ event_pattern             = jsonencode(
+      ~ {
+          ~ detail      = {
+              + ModelPackageStatus    = [
+                  + "Completed",
+                ]
+                # (2 unchanged attributes hidden)
+            }
+            # (2 unchanged attributes hidden)
+        }
+    )
+module.model_release.aws_cloudwatch_event_rule.pending_model: Modifying... [id=ai-for-life-local-model-pending-approval]
+module.ingest_api.aws_iam_role_policy.ingest: Modifying... [id=ai-for-life-local-IngestApi:ingest]
+module.model_release.aws_iam_role.github[0]: Modifying... [id=ai-for-life-local-GitHubModelRelease]
 module.model_release.aws_lambda_function.dispatch: Modifying... [id=ai-for-life-local-model-release-dispatch]
-module.ingest_api.aws_iam_role.admin: Creation complete after 0s [id=ai-for-life-local-TrialAdmin]
-module.ingest_api.aws_cloudwatch_log_group.admin: Creation complete after 0s [id=/aws/lambda/ai-for-life-local-trial-admin]
-module.ingest_api.aws_iam_role.ingest: Creation complete after 0s [id=ai-for-life-local-IngestApi]
-module.ingest_api.aws_cloudwatch_log_group.ingest: Creation complete after 0s [id=/aws/lambda/ai-for-life-local-ingest]
-module.ingest_api.aws_api_gateway_api_key.app: Creation complete after 0s [id=95y1rt4cu3]
-module.ingest_api.aws_api_gateway_rest_api.this: Creation complete after 1s [id=o7yndvyqlc]
-module.ingest_api.aws_api_gateway_resource.uploads: Creating...
-module.ingest_api.aws_api_gateway_resource.exams: Creating...
-module.ingest_api.aws_api_gateway_resource.uploads: Creation complete after 0s [id=rbgd03fuxw]
-module.ingest_api.aws_api_gateway_resource.exams: Creation complete after 0s [id=wr3bfuvu2w]
-module.ingest_api.aws_api_gateway_resource.exam: Creating...
-module.ingest_api.aws_api_gateway_resource.upload_exam: Creating...
-module.ingest_api.aws_api_gateway_resource.upload_exam: Creation complete after 0s [id=ma9y69lahc]
-module.ingest_api.aws_api_gateway_resource.exam: Creation complete after 0s [id=2svbfqsqbw]
-module.ingest_api.aws_api_gateway_resource.complete: Creating...
-module.ingest_api.aws_api_gateway_resource.label: Creating...
-module.ingest_api.aws_api_gateway_resource.label: Creation complete after 0s [id=1mzor1eq9c]
-module.ingest_api.aws_api_gateway_resource.complete: Creation complete after 0s [id=7whpxkk0bi]
-module.ingest_api.aws_api_gateway_method.post["label"]: Creating...
-module.ingest_api.aws_api_gateway_method.post["uploads"]: Creating...
-module.ingest_api.aws_api_gateway_method.post["complete"]: Creating...
-module.ingest_api.aws_api_gateway_method.post["label"]: Creation complete after 0s [id=agm-o7yndvyqlc-1mzor1eq9c-POST]
-module.ingest_api.aws_api_gateway_method.post["uploads"]: Creation complete after 0s [id=agm-o7yndvyqlc-rbgd03fuxw-POST]
-module.ingest_api.aws_api_gateway_method.post["complete"]: Creation complete after 0s [id=agm-o7yndvyqlc-7whpxkk0bi-POST]
-module.ingest_api.aws_dynamodb_table.trials: Creation complete after 2s [id=ai-for-life-local-shadow-trials]
-module.ingest_api.aws_iam_role_policy.admin: Creating...
-module.ingest_api.aws_dynamodb_table.outcomes: Creation complete after 2s [id=ai-for-life-local-label-outcomes]
-module.ingest_api.aws_iam_role_policy.ingest: Creating...
-module.ingest_api.aws_iam_role_policy.admin: Creation complete after 0s [id=ai-for-life-local-TrialAdmin:trial-admin]
-module.ingest_api.aws_lambda_function.admin: Creating...
-module.ingest_api.aws_iam_role_policy.ingest: Creation complete after 1s [id=ai-for-life-local-IngestApi:ingest]
-module.ingest_api.aws_lambda_function.ingest: Creating...
+module.ingest_api.aws_lambda_function.admin: Modifying... [id=ai-for-life-local-trial-admin]
+module.ingest_api.aws_iam_role_policy.ingest: Modifications complete after 0s [id=ai-for-life-local-IngestApi:ingest]
+module.ingest_api.aws_lambda_function.ingest: Modifying... [id=ai-for-life-local-ingest]
+module.model_release.aws_cloudwatch_event_rule.pending_model: Modifications complete after 0s [id=ai-for-life-local-model-pending-approval]
+module.model_release.aws_iam_role.github[0]: Modifications complete after 0s [id=ai-for-life-local-GitHubModelRelease]
 module.model_release.aws_lambda_function.dispatch: Modifications complete after 5s [id=ai-for-life-local-model-release-dispatch]
-module.ingest_api.aws_lambda_function.admin: Creation complete after 8s [id=ai-for-life-local-trial-admin]
-aws_iam_role_policy.github_trial_admin: Creating...
-aws_iam_role_policy.github_trial_admin: Creation complete after 0s [id=ai-for-life-local-GitHubModelRelease:trial-admin-invoke]
-module.ingest_api.aws_lambda_function.ingest: Still creating... [00m10s elapsed]
-module.ingest_api.aws_lambda_function.ingest: Creation complete after 12s [id=ai-for-life-local-ingest]
-module.ingest_api.aws_lambda_permission.api: Creating...
-module.ingest_api.aws_api_gateway_integration.post["complete"]: Creating...
-module.ingest_api.aws_api_gateway_integration.post["label"]: Creating...
-module.ingest_api.aws_api_gateway_integration.post["uploads"]: Creating...
-module.ingest_api.aws_lambda_permission.api: Creation complete after 0s [id=AllowApiGateway]
-module.ingest_api.aws_api_gateway_integration.post["label"]: Creation complete after 0s [id=agi-o7yndvyqlc-1mzor1eq9c-POST]
-module.ingest_api.aws_api_gateway_integration.post["complete"]: Creation complete after 0s [id=agi-o7yndvyqlc-7whpxkk0bi-POST]
-module.ingest_api.aws_api_gateway_integration.post["uploads"]: Creation complete after 0s [id=agi-o7yndvyqlc-rbgd03fuxw-POST]
-module.ingest_api.aws_api_gateway_deployment.this: Creating...
-module.ingest_api.aws_api_gateway_deployment.this: Creation complete after 0s [id=c6bbsiv4rj]
-module.ingest_api.aws_api_gateway_stage.v1: Creating...
-module.ingest_api.aws_api_gateway_stage.v1: Creation complete after 0s [id=ags-o7yndvyqlc-v1]
-module.ingest_api.aws_api_gateway_usage_plan.app: Creating...
-module.ingest_api.aws_api_gateway_usage_plan.app: Creation complete after 0s [id=1c8hvdppdj]
-module.ingest_api.aws_api_gateway_usage_plan_key.app: Creating...
-module.ingest_api.aws_api_gateway_usage_plan_key.app: Creation complete after 0s [id=95y1rt4cu3]
+module.ingest_api.aws_lambda_function.admin: Still modifying... [id=ai-for-life-local-trial-admin, 00m10s elapsed]
+module.ingest_api.aws_lambda_function.ingest: Still modifying... [id=ai-for-life-local-ingest, 00m10s elapsed]
+module.ingest_api.aws_lambda_function.admin: Modifications complete after 10s [id=ai-for-life-local-trial-admin]
+module.ingest_api.aws_lambda_function.ingest: Modifications complete after 15s [id=ai-for-life-local-ingest]
 
-Apply complete! Resources: 30 added, 1 changed, 0 destroyed.
+Apply complete! Resources: 0 added, 6 changed, 0 destroyed.
 
 Outputs:
 
@@ -760,7 +297,7 @@ data_bucket_name = "ai-for-life-local-data-000000000000"
 data_uploader_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-DataUploader"
 dispatch_function_name = "ai-for-life-local-model-release-dispatch"
 dispatch_token_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi"
-event_pattern = "{\"detail\":{\"ModelApprovalStatus\":[\"PendingManualApproval\"],\"ModelPackageGroupName\":[\"ai-for-life-local-heart\",\"ai-for-life-local-lung\",\"ai-for-life-local-ear\",\"ai-for-life-local-skin\"]},\"detail-type\":[\"SageMaker Model Package State Change\"],\"source\":[\"aws.sagemaker\"]}"
+event_pattern = "{\"detail\":{\"ModelApprovalStatus\":[\"PendingManualApproval\"],\"ModelPackageGroupName\":[\"ai-for-life-local-heart\",\"ai-for-life-local-lung\",\"ai-for-life-local-ear\",\"ai-for-life-local-skin\"],\"ModelPackageStatus\":[\"Completed\"]},\"detail-type\":[\"SageMaker Model Package State Change\"],\"source\":[\"aws.sagemaker\"]}"
 event_rule_name = "ai-for-life-local-model-pending-approval"
 github_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-GitHubModelRelease"
 ingest_function_name = "ai-for-life-local-ingest"
@@ -814,8 +351,48 @@ Continuing with 'awslocal'...
 Continuing with 'awslocal'...
 
 2026-12-01 22:22:22          0 app-uploads/labeled/
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/029835bf-cfab-4174-a41f-ccf34be14ec4/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/0523a180-cf61-4abb-8f66-f63fab93d8d2/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/0842c13a-b8ed-4626-b821-2ddcd5b0344e/label.json
+2026-12-01 22:41:43        301 app-uploads/labeled/lung/08bf2044-ed99-4399-837f-b9bd4d7801a9/label.json
+2026-12-01 22:41:44        301 app-uploads/labeled/lung/0f354105-e389-4b7e-b75c-75eff52d4c4a/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/218c79fe-33d6-4b45-a5c3-91c2613488ac/label.json
+2026-12-01 22:41:43        301 app-uploads/labeled/lung/30060779-ffb9-48de-9900-11140332f9b4/label.json
+2026-12-01 22:42:10        303 app-uploads/labeled/lung/3156a0f0-141c-43fe-aa89-8c4adea874b1/label.json
+2026-12-01 22:42:10        303 app-uploads/labeled/lung/3a9ea9df-9beb-4afb-9b00-0e57ec51861a/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/466832fb-6074-4d77-bd92-b40bd8c1562c/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/4c8efa02-5506-4e2a-9be0-67dc8211f113/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/4d16c1ab-1e88-48b0-b195-d97b8ac4370a/label.json
+2026-12-01 22:41:43        301 app-uploads/labeled/lung/5f967c7d-f303-4134-9d1e-52197ee51044/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/64354b56-ffa8-455f-899e-10692b00d270/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/7132974a-25c8-4978-9cc7-de625862d452/label.json
+2026-12-01 22:42:11        303 app-uploads/labeled/lung/8193c0ea-14b5-4e57-b42f-127d8b862bc6/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/8f39f695-ecdb-44ab-9901-3dd10b6a2476/label.json
+2026-12-01 22:42:10        303 app-uploads/labeled/lung/918c2016-e5e6-4f05-81c5-8c3e996e3fd2/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/9b48b884-c56c-49b3-8e26-d2f5d139f9ae/label.json
+2026-12-01 22:42:10        303 app-uploads/labeled/lung/b269621a-14a8-4c95-9996-f4194c6670b1/label.json
+2026-12-01 22:42:17        303 app-uploads/labeled/lung/bd4fb5c3-e810-4871-a589-65597546b6a4/label.json
+2026-12-01 22:41:44        301 app-uploads/labeled/lung/c0024005-d8b1-4fd6-9a41-b2aae906b8c8/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/c2c28bb9-9856-4367-9501-70f03c8a3a72/label.json
+2026-12-01 22:42:11        303 app-uploads/labeled/lung/c4ea5384-0281-44a5-a7e2-7e6366ba9a7d/label.json
+2026-12-01 22:42:10        303 app-uploads/labeled/lung/d3f80a8d-9b91-4e91-b77d-96ce2c0dc3e4/label.json
+2026-12-01 22:41:43        301 app-uploads/labeled/lung/f5ceffb5-bbb2-46ca-8be4-50b7bb66580d/label.json
+2026-12-01 22:41:43        301 app-uploads/labeled/lung/fab67102-ed16-4c15-86c5-29f786bb502b/label.json
+2026-12-01 22:42:30        303 app-uploads/labeled/lung/ffc2c229-7e4a-4f8f-a524-ceba49e6322b/label.json
 2026-12-01 22:22:22          0 app-uploads/quarantine/
 2026-12-01 22:22:22          0 app-uploads/raw/
+2026-12-01 22:42:10          0 app-uploads/raw/lung/232812b1-d56a-41b9-8801-274e4e05e714/_complete
+2026-12-01 22:42:10      16044 app-uploads/raw/lung/232812b1-d56a-41b9-8801-274e4e05e714/lung_e2e.wav
+2026-12-01 22:42:10        130 app-uploads/raw/lung/232812b1-d56a-41b9-8801-274e4e05e714/metadata.json
+2026-12-01 22:42:30          0 app-uploads/raw/lung/b318fb2b-d48f-4a63-a397-457fb53e8e8e/_complete
+2026-12-01 22:42:30      16044 app-uploads/raw/lung/b318fb2b-d48f-4a63-a397-457fb53e8e8e/lung_e2e.wav
+2026-12-01 22:42:30        130 app-uploads/raw/lung/b318fb2b-d48f-4a63-a397-457fb53e8e8e/metadata.json
+2026-12-01 22:41:43          0 app-uploads/raw/lung/e038637d-9d7d-4ced-aad8-67be98f24b27/_complete
+2026-12-01 22:41:43      16044 app-uploads/raw/lung/e038637d-9d7d-4ced-aad8-67be98f24b27/lung_e2e.wav
+2026-12-01 22:41:43        130 app-uploads/raw/lung/e038637d-9d7d-4ced-aad8-67be98f24b27/metadata.json
+2026-12-01 22:42:17          0 app-uploads/raw/lung/f7bfecae-fc8e-4959-822a-582c3d9b28ae/_complete
+2026-12-01 22:42:17      16044 app-uploads/raw/lung/f7bfecae-fc8e-4959-822a-582c3d9b28ae/lung_e2e.wav
+2026-12-01 22:42:17        130 app-uploads/raw/lung/f7bfecae-fc8e-4959-822a-582c3d9b28ae/metadata.json
 2026-12-01 22:22:22          0 datasets/
 2026-12-01 22:22:22          0 processed/
 

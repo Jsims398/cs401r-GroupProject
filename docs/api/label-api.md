@@ -44,8 +44,9 @@ The lung spec JSON lists classes capitalized (`Normal`); the app sends the lower
 | 200 | `{"examId", "counted": bool, "decision": "open"\|"promote"\|"retire"}` | Stored. `counted` = it changed a trial tally. |
 | 400 | `{"error": "..."}` | Invalid input — do not retry unchanged. |
 | 403 | — | Missing/wrong API key. |
-| 409 | `{"error": "..."}` | The exam already has a label that cannot change. Only `review` → `confirmed` may replace a label. |
-| 429 / 5xx | — | Retry later (same body). Repeating an identical label is safe. |
+| 409 | `{"error": "..."}` | Permanent: the exam already has a label that cannot change (only `review` → `confirmed` for the same modality and model versions may replace it). Do not retry. |
+| 503 | `{"error": "busy, please retry"}` | Temporary write conflict. Retry the same body. |
+| 429 / other 5xx | — | Retry later (same body). Repeating an identical label is always safe (200, `counted: false`). |
 
 ## Example (synthetic)
 

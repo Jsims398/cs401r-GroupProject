@@ -55,6 +55,7 @@ def post_label(exam_id: str, body: dict, deps) -> dict:
             except Exception:
                 store.reopen(deps.ddb, s.trials_table, req.modality, req.pair)
                 raise
+            store.mark_dispatched(deps.ddb, s.trials_table, req.modality, req.pair)
             decision = decided["decision"]
 
     counted = result == "counted"

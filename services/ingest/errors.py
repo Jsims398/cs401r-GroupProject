@@ -10,4 +10,8 @@ class LabelConflict(Exception):
     """HTTP 409: the exam already has a label that cannot be replaced."""
 
 
-__all__ = ["BadRequest", "TooLarge", "NotFound", "LabelConflict"]
+class TransientConflict(Exception):
+    """HTTP 503: a temporary write conflict; the client should retry the same request."""
+
+
+__all__ = ["BadRequest", "TooLarge", "NotFound", "LabelConflict", "TransientConflict"]

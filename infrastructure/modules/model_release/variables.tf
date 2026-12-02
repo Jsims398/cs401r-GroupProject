@@ -55,3 +55,9 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "github_oidc_subjects" {
+  description = "OIDC sub claims allowed to assume the GitHub role; null = default branch main + pull_request"
+  type        = list(string)
+  default     = null
+}

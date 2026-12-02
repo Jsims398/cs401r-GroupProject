@@ -8,14 +8,19 @@ Tables (names come from settings):
 Only rows with status "open" count new labels. A decision moves open -> decided exactly once
 (conditional update); reopen() undoes it when the GitHub dispatch fails.
 """
+import time
+
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
-from ingest.errors import LabelConflict
+from ingest.errors import LabelConflict, TransientConflict
 from shadow_trials.scoring import OUTCOMES, Rule, decide, mcnemar_exact_p
 
 OPEN, DECIDED = "open", "decided"
 GSI = "trial-index"
+# A decided row with no successful dispatch after this long (Lambda died mid-dispatch) is re-sent.
+STALE_DECISION_S = 120
+_TRANSIENT = {"TransactionConflict", "ThrottlingError", "ProvisionedThroughputExceeded", "RequestLimitExceeded"}
 
 
 def trial_key(modality: str, pair: str) -> str:
@@ -25,13 +30,16 @@ def trial_key(modality: str, pair: str) -> str:
 def record_outcome(ddb, outcomes_table: str, trials_table: str, req, out) -> str:
     """Stores the label outcome; returns "counted", "duplicate" or "not_counted".
 
-    Raises LabelConflict when the exam already has a label that may not be replaced
-    (only review -> confirmed is allowed).
+    Raises LabelConflict (409) when the exam already has a label that may not be replaced
+    (only review -> confirmed, for the same modality and version pair), and TransientConflict
+    (503, retry) when DynamoDB cancels the write for a temporary reason.
     """
     outcomes = ddb.Table(outcomes_table)
     existing = outcomes.get_item(Key={"examId": req.exam_id}, ConsistentRead=True).get("Item")
     relabel = False
     if existing:
+        if not _same_exam(existing, req):
+            raise LabelConflict("this exam was labeled with a different modality or model versions")
         if _same_label(existing, req):
             return "duplicate"
         if not (existing.get("truthSource") == "review" and req.truth_source == "confirmed"):
@@ -41,56 +49,76 @@ def record_outcome(ddb, outcomes_table: str, trials_table: str, req, out) -> str
     put = _put_outcome(outcomes_table, req, out, relabel)
     old = existing.get("outcome") if relabel else None
     if not req.pair or old == out:
-        _put_only(ddb, put)
-        return "not_counted"
+        return _put_only(ddb, put, req)
 
     row = _trial_row(ddb, trials_table, req.modality, req.pair)
     if row and row.get("status") != OPEN:
-        _put_only(ddb, put)
+        _put_only(ddb, put, req)
         return "not_counted"
 
     update = _count_update(trials_table, req.modality, req.pair, out, old)
     client = ddb.meta.client
     try:
         client.transact_write_items(TransactItems=[put, update])
-    except client.exceptions.TransactionCanceledException:
-        row = _trial_row(ddb, trials_table, req.modality, req.pair)
-        if row and row.get("status") != OPEN:
-            _put_only(ddb, put)
+    except client.exceptions.TransactionCanceledException as e:
+        codes = [r.get("Code") for r in e.response.get("CancellationReasons", [])]
+        if _TRANSIENT & set(codes):
+            raise TransientConflict("busy, please retry") from None
+        if codes[:1] == ["ConditionalCheckFailed"]:
+            # Another request wrote this exam first: same label is a duplicate, else locked.
+            return _resolve_lost_race(outcomes, req)
+        if len(codes) > 1 and codes[1] == "ConditionalCheckFailed":
+            # Trial row stopped being open (decided/superseded) in the meantime.
+            _put_only(ddb, put, req)
             return "not_counted"
-        raise LabelConflict("the label changed at the same time; retry") from None
+        raise TransientConflict("busy, please retry") from None
     return "counted"
 
 
-def try_decide(ddb, trials_table: str, outcomes_table: str, modality: str, pair: str, rule: Rule):
-    """Moves an open row to decided when the rule says so; returns the dispatch or None.
+def try_decide(ddb, trials_table: str, outcomes_table: str, modality: str, pair: str, rule: Rule,
+               now_s: int | None = None):
+    """Claims the dispatch for a row; returns {"decision", "event_type", "payload"} or None.
 
-    Returns {"decision", "event_type", "payload"} for exactly one caller per row.
+    An open row is decided when the rule says so (exactly one caller wins). A decided row whose
+    dispatch never succeeded is re-claimed after STALE_DECISION_S, so a Lambda that died between
+    deciding and dispatching cannot strand the trial.
     """
+    now = int(now_s if now_s is not None else time.time())
     row = _trial_row(ddb, trials_table, modality, pair)
-    if not row or row.get("status") != OPEN:
+    if not row:
         return None
     counts = {o: int(row.get(o, 0)) for o in OUTCOMES}
-    decision = decide(counts, rule)
-    if decision == "open":
-        return None
-    try:
-        ddb.Table(trials_table).update_item(
-            Key={"modality": modality, "pair": pair},
-            UpdateExpression="SET #s = :decided, decision = :d",
-            ConditionExpression="#s = :open",
-            ExpressionAttributeNames={"#s": "status"},
-            ExpressionAttributeValues={":decided": DECIDED, ":open": OPEN, ":d": decision},
-        )
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+    status = row.get("status")
+    if status == OPEN:
+        decision = decide(counts, rule)
+        if decision == "open":
             return None
-        raise
+        claimed = _conditional_set(ddb, trials_table, modality, pair,
+                                   "SET #s = :decided, decision = :d, decidedAt = :now",
+                                   "#s = :open", {":decided": DECIDED, ":open": OPEN, ":d": decision, ":now": now})
+    elif status == DECIDED and "dispatchedAt" not in row and now - int(row.get("decidedAt", 0)) > STALE_DECISION_S:
+        decision = row["decision"]
+        claimed = _conditional_set(ddb, trials_table, modality, pair, "SET decidedAt = :now",
+                                   "#s = :decided AND decidedAt = :old AND attribute_not_exists(dispatchedAt)",
+                                   {":decided": DECIDED, ":now": now, ":old": row.get("decidedAt", 0)})
+    else:
+        return None
+    if not claimed:
+        return None
     return {
         "decision": decision,
         "event_type": f"model-{decision}",
         "payload": _payload(ddb, outcomes_table, modality, pair, counts),
     }
+
+
+def mark_dispatched(ddb, trials_table: str, modality: str, pair: str, now_s: int | None = None) -> None:
+    """Records that GitHub accepted the decision dispatch (stops stale re-sends)."""
+    ddb.Table(trials_table).update_item(
+        Key={"modality": modality, "pair": pair},
+        UpdateExpression="SET dispatchedAt = :now",
+        ExpressionAttributeValues={":now": int(now_s if now_s is not None else time.time())},
+    )
 
 
 def reopen(ddb, trials_table: str, modality: str, pair: str) -> None:
@@ -110,9 +138,40 @@ def reopen(ddb, trials_table: str, modality: str, pair: str) -> None:
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
+def _same_exam(existing: dict, req) -> bool:
+    """A relabel or retry must describe the same exam: modality and version pair."""
+    expected_trial = trial_key(req.modality, req.pair) if req.pair else None
+    return existing.get("modality") == req.modality and existing.get("trial") == expected_trial
+
+
 def _same_label(existing: dict, req) -> bool:
     return (existing.get("truthLabel"), existing.get("truthSource"), existing.get("reviewerId")) == (
         req.truth_label, req.truth_source, req.reviewer_id)
+
+
+def _resolve_lost_race(outcomes, req) -> str:
+    current = outcomes.get_item(Key={"examId": req.exam_id}, ConsistentRead=True).get("Item")
+    if current and _same_exam(current, req) and _same_label(current, req):
+        return "duplicate"
+    raise LabelConflict("this exam already has a label that cannot be changed")
+
+
+def _conditional_set(ddb, table: str, modality: str, pair: str, update: str, condition: str, values: dict) -> bool:
+    kwargs = {
+        "Key": {"modality": modality, "pair": pair},
+        "UpdateExpression": update,
+        "ConditionExpression": condition,
+        "ExpressionAttributeValues": values,
+    }
+    if "#s" in update + condition:
+        kwargs["ExpressionAttributeNames"] = {"#s": "status"}
+    try:
+        ddb.Table(table).update_item(**kwargs)
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
 
 
 def _put_outcome(table: str, req, out, relabel: bool) -> dict:
@@ -137,12 +196,14 @@ def _put_outcome(table: str, req, out, relabel: bool) -> dict:
     return {"Put": put}
 
 
-def _put_only(ddb, put: dict) -> None:
+def _put_only(ddb, put: dict, req) -> str:
+    """Stores the outcome item without touching counters; returns "not_counted" or "duplicate"."""
     try:
         ddb.meta.client.put_item(**put["Put"])
+        return "not_counted"
     except ClientError as e:
         if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            raise LabelConflict("the label changed at the same time; retry") from None
+            return _resolve_lost_race(ddb.Table(put["Put"]["TableName"]), req)
         raise
 
 
