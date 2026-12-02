@@ -42,3 +42,28 @@ output "data_uploader_role_arn" {
   description = "Role to assume before running scripts/upload-*.sh"
   value       = module.iam.data_uploader_role_arn
 }
+
+output "dispatch_function_name" {
+  description = "Model-release dispatch Lambda"
+  value       = module.model_release.dispatch_function_name
+}
+
+output "dispatch_token_secret_arn" {
+  description = "Secret to put the GitHub token in (created empty)"
+  value       = module.model_release.dispatch_token_secret_arn
+}
+
+output "event_rule_name" {
+  description = "EventBridge rule matching pending model packages"
+  value       = module.model_release.event_rule_name
+}
+
+output "event_pattern" {
+  description = "Event pattern of the pending-model rule"
+  value       = module.model_release.event_pattern
+}
+
+output "github_role_arn" {
+  description = "Role GitHub Actions assume via OIDC (null when disabled)"
+  value       = module.model_release.github_role_arn
+}

@@ -4,7 +4,7 @@ import urllib.error
 
 import pytest
 
-from services.common.github import GitHubError, send_dispatch
+from common.github import GitHubError, send_dispatch
 
 
 class FakeResponse:

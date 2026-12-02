@@ -9,8 +9,8 @@ import logging
 import os
 import re
 
-from services.common.github import DEFAULT_API_URL, send_dispatch
-from services.common.secrets import get_secret_string
+from common.github import DEFAULT_API_URL, send_dispatch
+from common.secrets import get_secret_string
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)

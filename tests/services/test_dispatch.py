@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from services.common.github import GitHubError
-from services.model_release import dispatch
+from common.github import GitHubError
+from model_release import dispatch
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "model_package_state_change.json").read_text())
 ARN = "arn:aws:sagemaker:us-east-1:000000000000:model-package/ai-for-life-local-lung/7"

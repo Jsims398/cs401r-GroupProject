@@ -21,3 +21,9 @@ variable "localstack_endpoint" {
   type        = string
   default     = "http://localhost:4566"
 }
+
+variable "github_repo" {
+  description = "App repository that receives model-release dispatches, as owner/name"
+  type        = string
+  default     = "Jsims398/cs401r-android-app"
+}

@@ -78,3 +78,20 @@ module "iam" {
   artifacts_bucket_arn = module.artifacts_bucket.bucket_arn
   kms_key_arn          = module.kms.key_arn
 }
+
+module "ml_pipeline" {
+  source      = "../../modules/ml_pipeline"
+  project     = var.project
+  environment = var.environment
+}
+
+module "model_release" {
+  source               = "../../modules/model_release"
+  project              = var.project
+  environment          = var.environment
+  github_repo          = var.github_repo
+  model_group_names    = module.ml_pipeline.model_package_group_names
+  artifacts_bucket_arn = module.artifacts_bucket.bucket_arn
+  kms_key_arn          = module.kms.key_arn
+  services_source_dir  = "${path.root}/../../../services"
+}

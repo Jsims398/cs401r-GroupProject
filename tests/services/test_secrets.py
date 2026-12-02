@@ -2,7 +2,7 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from services.common import secrets
+from common import secrets
 
 
 @pytest.fixture(autouse=True)

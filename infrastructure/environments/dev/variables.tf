@@ -69,3 +69,9 @@ variable "noncurrent_version_expiration_days" {
   type        = number
   default     = 30
 }
+
+variable "github_repo" {
+  description = "App repository that receives model-release dispatches, as owner/name"
+  type        = string
+  default     = "Jsims398/cs401r-android-app"
+}
