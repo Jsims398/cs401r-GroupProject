@@ -97,6 +97,11 @@ def validate_label(exam_id: str, body: dict) -> LabelRequest:
                         model_version, current_label, shadow_version, shadow_label)
 
 
+def validate_exam_id(value) -> str:
+    """Path examId; also used to build S3 keys, so it must be strictly checked."""
+    return _exam_id(value)
+
+
 def _require(ok, message: str) -> None:
     if not ok:
         raise BadRequest(message)
