@@ -35,3 +35,9 @@ def test_environment_validates(env):
 @pytest.mark.parametrize("env", ["local", "dev"])
 def test_model_release_outputs_declared(env):
     assert {"dispatch_function_name", "dispatch_token_secret_arn", "event_rule_name", "github_role_arn"} <= declared_outputs(env)
+
+
+@pytest.mark.parametrize("env", ["local", "dev"])
+def test_ingest_api_outputs_declared(env):
+    assert {"api_invoke_url", "rest_api_id", "api_key_value", "trials_table_name",
+            "outcomes_table_name", "trial_admin_function_name"} <= declared_outputs(env)

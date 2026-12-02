@@ -1,5 +1,5 @@
 == AI for Life - LocalStack validation ==
-date: 2026-12-02T05:22:05Z
+date: 2026-12-02T05:39:05Z
 
 == terraform init ==
 Initializing the backend...
@@ -7,8 +7,8 @@ Initializing the backend...
 Initializing modules...
 
 Initializing provider plugins...
-- Reusing previous version of hashicorp/archive from the dependency lock file
 - Reusing previous version of hashicorp/aws from the dependency lock file
+- Reusing previous version of hashicorp/archive from the dependency lock file
 - Using previously-installed hashicorp/archive v2.8.1
 - Using previously-installed hashicorp/aws v5.100.0
 
@@ -24,668 +24,329 @@ commands will detect it and remind you to do so if necessary.
 
 == terraform apply ==
 module.model_release.data.archive_file.services: Reading...
-module.model_release.data.archive_file.services: Read complete after 0s [id=70132cc9b00459b0c8cdb23bf0736b6a0c6c84dd]
-module.model_release.data.aws_region.current: Reading...
-module.model_release.data.aws_caller_identity.current: Reading...
-module.artifacts_bucket.data.aws_caller_identity.current: Reading...
-module.data_bucket.data.aws_caller_identity.current: Reading...
-module.iam.data.aws_caller_identity.current: Reading...
-module.vpc.data.aws_region.current: Reading...
-module.model_release.data.aws_region.current: Read complete after 0s [id=us-east-1]
-module.vpc.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.ingest_api.data.archive_file.services: Reading...
+module.model_release.data.archive_file.services: Read complete after 0s [id=96db0744ec011682a0379837c8493bc58593056d]
+module.ingest_api.data.archive_file.services: Read complete after 0s [id=96db0744ec011682a0379837c8493bc58593056d]
 module.iam.data.aws_region.current: Reading...
+module.data_bucket.data.aws_caller_identity.current: Reading...
+module.ingest_api.data.aws_iam_policy_document.lambda_trust: Reading...
+module.artifacts_bucket.data.aws_caller_identity.current: Reading...
+module.model_release.data.aws_region.current: Reading...
+module.iam.data.aws_caller_identity.current: Reading...
+module.model_release.aws_cloudwatch_event_rule.pending_model: Refreshing state... [id=ai-for-life-local-model-pending-approval]
+module.model_release.aws_cloudwatch_log_group.dispatch: Refreshing state... [id=/aws/lambda/ai-for-life-local-model-release-dispatch]
+module.model_release.aws_iam_role.dispatch: Refreshing state... [id=ai-for-life-local-ModelReleaseDispatch]
+module.vpc.aws_vpc.this: Refreshing state... [id=vpc-d5c77f1817d696914]
+module.model_release.data.aws_region.current: Read complete after 0s [id=us-east-1]
 module.iam.data.aws_region.current: Read complete after 0s [id=us-east-1]
-module.iam.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
-module.artifacts_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.ingest_api.data.aws_iam_policy_document.lambda_trust: Read complete after 0s [id=2690255455]
+module.model_release.aws_secretsmanager_secret.github_token: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi]
+module.model_release.data.aws_caller_identity.current: Reading...
+module.iam.aws_iam_role.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer]
 module.model_release.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.artifacts_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
 module.data_bucket.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.iam.data.aws_caller_identity.current: Read complete after 0s [id=000000000000]
+module.vpc.data.aws_region.current: Reading...
+module.model_release.aws_iam_openid_connect_provider.github[0]: Refreshing state... [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.vpc.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.kms.aws_kms_key.this: Refreshing state... [id=98b77167-7efc-4c90-882a-16e6a057eb87]
+module.iam.aws_iam_role.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader]
+module.artifacts_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.data_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.model_release.aws_iam_role.github[0]: Refreshing state... [id=ai-for-life-local-GitHubModelRelease]
+module.data_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.data_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.data_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.model_release.aws_iam_role_policy.dispatch: Refreshing state... [id=ai-for-life-local-ModelReleaseDispatch:dispatch]
+module.model_release.aws_lambda_function.dispatch: Refreshing state... [id=ai-for-life-local-model-release-dispatch]
+module.kms.aws_kms_alias.this: Refreshing state... [id=alias/ai-for-life-local]
+module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.iam.aws_iam_policy.data_uploader: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy]
+module.model_release.aws_lambda_permission.events: Refreshing state... [id=AllowEventBridge]
+module.iam.aws_iam_policy.ml_engineer: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy]
+module.model_release.aws_cloudwatch_event_target.dispatch: Refreshing state... [id=ai-for-life-local-model-pending-approval-terraform-20261202052219278300000002]
+module.data_bucket.aws_s3_object.prefixes["processed/"]: Refreshing state... [id=processed/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Refreshing state... [id=app-uploads/quarantine/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Refreshing state... [id=app-uploads/raw/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Refreshing state... [id=app-uploads/labeled/]
+module.data_bucket.aws_s3_object.prefixes["datasets/"]: Refreshing state... [id=datasets/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Refreshing state... [id=models/baseline/]
+module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Refreshing state... [id=code/]
+module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Refreshing state... [id=pipeline/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Refreshing state... [id=models/]
+module.model_release.aws_iam_role_policy.github[0]: Refreshing state... [id=ai-for-life-local-GitHubModelRelease:model-release]
+module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-670df766e862858fd]
+module.vpc.aws_route_table.private: Refreshing state... [id=rtb-3db2bdc81a873d91c]
+module.vpc.aws_subnet.private: Refreshing state... [id=subnet-33c660f08a0b17074]
+module.vpc.aws_subnet.public: Refreshing state... [id=subnet-56ab53bedff697e24]
+module.vpc.aws_security_group.sagemaker: Refreshing state... [id=sg-ff129d45201f548e2]
+module.iam.aws_iam_role_policy_attachment.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer-20261202052222836000000004]
+module.iam.aws_iam_role_policy_attachment.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader-20261202052222836000000003]
+module.vpc.aws_route_table_association.private: Refreshing state... [id=rtbassoc-924ebb38279db02d6]
+module.vpc.aws_route_table.public: Refreshing state... [id=rtb-436bd89236eb43c5f]
+module.vpc.aws_route_table_association.public: Refreshing state... [id=rtbassoc-f95b467ea0fe33f68]
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
+  ~ update in-place
 
 Terraform will perform the following actions:
 
-  # module.artifacts_bucket.aws_s3_bucket.this will be created
-  + resource "aws_s3_bucket" "this" {
-      + acceleration_status         = (known after apply)
-      + acl                         = (known after apply)
-      + arn                         = (known after apply)
-      + bucket                      = "ai-for-life-local-artifacts-000000000000"
-      + bucket_domain_name          = (known after apply)
-      + bucket_prefix               = (known after apply)
-      + bucket_regional_domain_name = (known after apply)
-      + force_destroy               = true
-      + hosted_zone_id              = (known after apply)
-      + id                          = (known after apply)
-      + object_lock_enabled         = (known after apply)
-      + policy                      = (known after apply)
-      + region                      = (known after apply)
-      + request_payer               = (known after apply)
-      + tags                        = {
-          + "Name" = "ai-for-life-local-artifacts"
-        }
-      + tags_all                    = {
+  # aws_iam_role_policy.github_trial_admin will be created
+  + resource "aws_iam_role_policy" "github_trial_admin" {
+      + id          = (known after apply)
+      + name        = "trial-admin-invoke"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = "ai-for-life-local-GitHubModelRelease"
+    }
+
+  # module.ingest_api.aws_api_gateway_api_key.app will be created
+  + resource "aws_api_gateway_api_key" "app" {
+      + arn               = (known after apply)
+      + created_date      = (known after apply)
+      + description       = "Key entered in the app Settings page"
+      + enabled           = true
+      + id                = (known after apply)
+      + last_updated_date = (known after apply)
+      + name              = "ai-for-life-local-app"
+      + tags_all          = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-artifacts"
           + "Project"     = "ai-for-life"
         }
-      + website_domain              = (known after apply)
-      + website_endpoint            = (known after apply)
-
-      + cors_rule (known after apply)
-
-      + grant (known after apply)
-
-      + lifecycle_rule (known after apply)
-
-      + logging (known after apply)
-
-      + object_lock_configuration (known after apply)
-
-      + replication_configuration (known after apply)
-
-      + server_side_encryption_configuration (known after apply)
-
-      + versioning (known after apply)
-
-      + website (known after apply)
+      + value             = (sensitive value)
     }
 
-  # module.artifacts_bucket.aws_s3_bucket_policy.tls_only will be created
-  + resource "aws_s3_bucket_policy" "tls_only" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-      + policy = (known after apply)
+  # module.ingest_api.aws_api_gateway_deployment.this will be created
+  + resource "aws_api_gateway_deployment" "this" {
+      + created_date  = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + rest_api_id   = (known after apply)
+      + triggers      = (known after apply)
     }
 
-  # module.artifacts_bucket.aws_s3_bucket_public_access_block.this will be created
-  + resource "aws_s3_bucket_public_access_block" "this" {
-      + block_public_acls       = true
-      + block_public_policy     = true
-      + bucket                  = (known after apply)
+  # module.ingest_api.aws_api_gateway_integration.post["complete"] will be created
+  + resource "aws_api_gateway_integration" "post" {
+      + cache_namespace         = (known after apply)
+      + connection_type         = "INTERNET"
+      + http_method             = "POST"
       + id                      = (known after apply)
-      + ignore_public_acls      = true
-      + restrict_public_buckets = true
+      + integration_http_method = "POST"
+      + passthrough_behavior    = (known after apply)
+      + resource_id             = (known after apply)
+      + rest_api_id             = (known after apply)
+      + timeout_milliseconds    = 29000
+      + type                    = "AWS_PROXY"
+      + uri                     = (known after apply)
     }
 
-  # module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this will be created
-  + resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-
-      + rule {
-          + bucket_key_enabled = true
-
-          + apply_server_side_encryption_by_default {
-              + kms_master_key_id = (known after apply)
-              + sse_algorithm     = "aws:kms"
-            }
-        }
-    }
-
-  # module.artifacts_bucket.aws_s3_bucket_versioning.this will be created
-  + resource "aws_s3_bucket_versioning" "this" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-
-      + versioning_configuration {
-          + mfa_delete = (known after apply)
-          + status     = "Enabled"
-        }
-    }
-
-  # module.artifacts_bucket.aws_s3_object.prefixes["code/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "code/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.artifacts_bucket.aws_s3_object.prefixes["models/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "models/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "models/baseline/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "pipeline/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_bucket.this will be created
-  + resource "aws_s3_bucket" "this" {
-      + acceleration_status         = (known after apply)
-      + acl                         = (known after apply)
-      + arn                         = (known after apply)
-      + bucket                      = "ai-for-life-local-data-000000000000"
-      + bucket_domain_name          = (known after apply)
-      + bucket_prefix               = (known after apply)
-      + bucket_regional_domain_name = (known after apply)
-      + force_destroy               = true
-      + hosted_zone_id              = (known after apply)
-      + id                          = (known after apply)
-      + object_lock_enabled         = (known after apply)
-      + policy                      = (known after apply)
-      + region                      = (known after apply)
-      + request_payer               = (known after apply)
-      + tags                        = {
-          + "Name" = "ai-for-life-local-data"
-        }
-      + tags_all                    = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-data"
-          + "Project"     = "ai-for-life"
-        }
-      + website_domain              = (known after apply)
-      + website_endpoint            = (known after apply)
-
-      + cors_rule (known after apply)
-
-      + grant (known after apply)
-
-      + lifecycle_rule (known after apply)
-
-      + logging (known after apply)
-
-      + object_lock_configuration (known after apply)
-
-      + replication_configuration (known after apply)
-
-      + server_side_encryption_configuration (known after apply)
-
-      + versioning (known after apply)
-
-      + website (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_bucket_policy.tls_only will be created
-  + resource "aws_s3_bucket_policy" "tls_only" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-      + policy = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_bucket_public_access_block.this will be created
-  + resource "aws_s3_bucket_public_access_block" "this" {
-      + block_public_acls       = true
-      + block_public_policy     = true
-      + bucket                  = (known after apply)
+  # module.ingest_api.aws_api_gateway_integration.post["label"] will be created
+  + resource "aws_api_gateway_integration" "post" {
+      + cache_namespace         = (known after apply)
+      + connection_type         = "INTERNET"
+      + http_method             = "POST"
       + id                      = (known after apply)
-      + ignore_public_acls      = true
-      + restrict_public_buckets = true
+      + integration_http_method = "POST"
+      + passthrough_behavior    = (known after apply)
+      + resource_id             = (known after apply)
+      + rest_api_id             = (known after apply)
+      + timeout_milliseconds    = 29000
+      + type                    = "AWS_PROXY"
+      + uri                     = (known after apply)
     }
 
-  # module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this will be created
-  + resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-
-      + rule {
-          + bucket_key_enabled = true
-
-          + apply_server_side_encryption_by_default {
-              + kms_master_key_id = (known after apply)
-              + sse_algorithm     = "aws:kms"
-            }
-        }
+  # module.ingest_api.aws_api_gateway_integration.post["uploads"] will be created
+  + resource "aws_api_gateway_integration" "post" {
+      + cache_namespace         = (known after apply)
+      + connection_type         = "INTERNET"
+      + http_method             = "POST"
+      + id                      = (known after apply)
+      + integration_http_method = "POST"
+      + passthrough_behavior    = (known after apply)
+      + resource_id             = (known after apply)
+      + rest_api_id             = (known after apply)
+      + timeout_milliseconds    = 29000
+      + type                    = "AWS_PROXY"
+      + uri                     = (known after apply)
     }
 
-  # module.data_bucket.aws_s3_bucket_versioning.this will be created
-  + resource "aws_s3_bucket_versioning" "this" {
-      + bucket = (known after apply)
-      + id     = (known after apply)
-
-      + versioning_configuration {
-          + mfa_delete = (known after apply)
-          + status     = "Enabled"
-        }
-    }
-
-  # module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "app-uploads/labeled/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "app-uploads/quarantine/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "app-uploads/raw/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_object.prefixes["datasets/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "datasets/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.data_bucket.aws_s3_object.prefixes["processed/"] will be created
-  + resource "aws_s3_object" "prefixes" {
-      + acl                    = (known after apply)
-      + arn                    = (known after apply)
-      + bucket                 = (known after apply)
-      + bucket_key_enabled     = (known after apply)
-      + checksum_crc32         = (known after apply)
-      + checksum_crc32c        = (known after apply)
-      + checksum_crc64nvme     = (known after apply)
-      + checksum_sha1          = (known after apply)
-      + checksum_sha256        = (known after apply)
-      + content_type           = (known after apply)
-      + etag                   = (known after apply)
-      + force_destroy          = false
-      + id                     = (known after apply)
-      + key                    = "processed/"
-      + kms_key_id             = (known after apply)
-      + server_side_encryption = (known after apply)
-      + storage_class          = (known after apply)
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
-      + version_id             = (known after apply)
-    }
-
-  # module.iam.aws_iam_policy.data_uploader will be created
-  + resource "aws_iam_policy" "data_uploader" {
-      + arn              = (known after apply)
-      + attachment_count = (known after apply)
-      + description      = "Upload datasets, app exports, labels and baseline models; nothing else"
+  # module.ingest_api.aws_api_gateway_method.post["complete"] will be created
+  + resource "aws_api_gateway_method" "post" {
+      + api_key_required = true
+      + authorization    = "NONE"
+      + http_method      = "POST"
       + id               = (known after apply)
-      + name             = "ai-for-life-local-DataUploaderPolicy"
-      + name_prefix      = (known after apply)
-      + path             = "/"
-      + policy           = (known after apply)
-      + policy_id        = (known after apply)
-      + tags_all         = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Project"     = "ai-for-life"
-        }
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
     }
 
-  # module.iam.aws_iam_policy.ml_engineer will be created
-  + resource "aws_iam_policy" "ml_engineer" {
-      + arn              = (known after apply)
-      + attachment_count = (known after apply)
-      + description      = "Least-privilege SageMaker execution policy for DxAI training pipelines"
+  # module.ingest_api.aws_api_gateway_method.post["label"] will be created
+  + resource "aws_api_gateway_method" "post" {
+      + api_key_required = true
+      + authorization    = "NONE"
+      + http_method      = "POST"
       + id               = (known after apply)
-      + name             = "ai-for-life-local-MLEngineerPolicy"
-      + name_prefix      = (known after apply)
-      + path             = "/"
-      + policy           = (known after apply)
-      + policy_id        = (known after apply)
-      + tags_all         = {
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_method.post["uploads"] will be created
+  + resource "aws_api_gateway_method" "post" {
+      + api_key_required = true
+      + authorization    = "NONE"
+      + http_method      = "POST"
+      + id               = (known after apply)
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.complete will be created
+  + resource "aws_api_gateway_resource" "complete" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "complete"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.exam will be created
+  + resource "aws_api_gateway_resource" "exam" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "{examId}"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.exams will be created
+  + resource "aws_api_gateway_resource" "exams" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "exams"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.label will be created
+  + resource "aws_api_gateway_resource" "label" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "label"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.upload_exam will be created
+  + resource "aws_api_gateway_resource" "upload_exam" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "{examId}"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_resource.uploads will be created
+  + resource "aws_api_gateway_resource" "uploads" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "uploads"
+      + rest_api_id = (known after apply)
+    }
+
+  # module.ingest_api.aws_api_gateway_rest_api.this will be created
+  + resource "aws_api_gateway_rest_api" "this" {
+      + api_key_source               = (known after apply)
+      + arn                          = (known after apply)
+      + binary_media_types           = (known after apply)
+      + created_date                 = (known after apply)
+      + description                  = "DxAI app ingest and clinician label API"
+      + disable_execute_api_endpoint = (known after apply)
+      + execution_arn                = (known after apply)
+      + id                           = (known after apply)
+      + minimum_compression_size     = (known after apply)
+      + name                         = "ai-for-life-local-ingest-api"
+      + policy                       = (known after apply)
+      + root_resource_id             = (known after apply)
+      + tags_all                     = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
           + "Project"     = "ai-for-life"
         }
-    }
 
-  # module.iam.aws_iam_role.data_uploader will be created
-  + resource "aws_iam_role" "data_uploader" {
-      + arn                   = (known after apply)
-      + assume_role_policy    = jsonencode(
-            {
-              + Statement = [
-                  + {
-                      + Action    = "sts:AssumeRole"
-                      + Effect    = "Allow"
-                      + Principal = {
-                          + AWS = "arn:aws:iam::000000000000:root"
-                        }
-                    },
-                ]
-              + Version   = "2012-10-17"
-            }
-        )
-      + create_date           = (known after apply)
-      + force_detach_policies = false
-      + id                    = (known after apply)
-      + managed_policy_arns   = (known after apply)
-      + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-DataUploader"
-      + name_prefix           = (known after apply)
-      + path                  = "/"
-      + tags                  = {
-          + "Name" = "ai-for-life-local-DataUploader"
-        }
-      + tags_all              = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-DataUploader"
-          + "Project"     = "ai-for-life"
-        }
-      + unique_id             = (known after apply)
-
-      + inline_policy (known after apply)
-    }
-
-  # module.iam.aws_iam_role.ml_engineer will be created
-  + resource "aws_iam_role" "ml_engineer" {
-      + arn                   = (known after apply)
-      + assume_role_policy    = jsonencode(
-            {
-              + Statement = [
-                  + {
-                      + Action    = "sts:AssumeRole"
-                      + Effect    = "Allow"
-                      + Principal = {
-                          + Service = "sagemaker.amazonaws.com"
-                        }
-                    },
-                ]
-              + Version   = "2012-10-17"
-            }
-        )
-      + create_date           = (known after apply)
-      + force_detach_policies = false
-      + id                    = (known after apply)
-      + managed_policy_arns   = (known after apply)
-      + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-MLEngineer"
-      + name_prefix           = (known after apply)
-      + path                  = "/"
-      + tags                  = {
-          + "Name" = "ai-for-life-local-MLEngineer"
-        }
-      + tags_all              = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-MLEngineer"
-          + "Project"     = "ai-for-life"
-        }
-      + unique_id             = (known after apply)
-
-      + inline_policy (known after apply)
-    }
-
-  # module.iam.aws_iam_role_policy_attachment.data_uploader will be created
-  + resource "aws_iam_role_policy_attachment" "data_uploader" {
-      + id         = (known after apply)
-      + policy_arn = (known after apply)
-      + role       = "ai-for-life-local-DataUploader"
-    }
-
-  # module.iam.aws_iam_role_policy_attachment.ml_engineer will be created
-  + resource "aws_iam_role_policy_attachment" "ml_engineer" {
-      + id         = (known after apply)
-      + policy_arn = (known after apply)
-      + role       = "ai-for-life-local-MLEngineer"
-    }
-
-  # module.kms.aws_kms_alias.this will be created
-  + resource "aws_kms_alias" "this" {
-      + arn            = (known after apply)
-      + id             = (known after apply)
-      + name           = "alias/ai-for-life-local"
-      + name_prefix    = (known after apply)
-      + target_key_arn = (known after apply)
-      + target_key_id  = (known after apply)
-    }
-
-  # module.kms.aws_kms_key.this will be created
-  + resource "aws_kms_key" "this" {
-      + arn                                = (known after apply)
-      + bypass_policy_lockout_safety_check = false
-      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
-      + deletion_window_in_days            = 7
-      + description                        = "ai-for-life-local data and model artifact encryption"
-      + enable_key_rotation                = true
-      + id                                 = (known after apply)
-      + is_enabled                         = true
-      + key_id                             = (known after apply)
-      + key_usage                          = "ENCRYPT_DECRYPT"
-      + multi_region                       = (known after apply)
-      + policy                             = (known after apply)
-      + rotation_period_in_days            = (known after apply)
-      + tags                               = {
-          + "Name" = "ai-for-life-local-kms"
-        }
-      + tags_all                           = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-kms"
-          + "Project"     = "ai-for-life"
+      + endpoint_configuration {
+          + ip_address_type  = (known after apply)
+          + types            = [
+              + "REGIONAL",
+            ]
+          + vpc_endpoint_ids = (known after apply)
         }
     }
 
-  # module.model_release.aws_cloudwatch_event_rule.pending_model will be created
-  + resource "aws_cloudwatch_event_rule" "pending_model" {
-      + arn            = (known after apply)
-      + description    = "DxAI model package registered as PendingManualApproval"
-      + event_bus_name = "default"
-      + event_pattern  = jsonencode(
-            {
-              + detail      = {
-                  + ModelApprovalStatus   = [
-                      + "PendingManualApproval",
-                    ]
-                  + ModelPackageGroupName = [
-                      + "ai-for-life-local-heart",
-                      + "ai-for-life-local-lung",
-                      + "ai-for-life-local-ear",
-                      + "ai-for-life-local-skin",
-                    ]
-                }
-              + detail-type = [
-                  + "SageMaker Model Package State Change",
-                ]
-              + source      = [
-                  + "aws.sagemaker",
-                ]
-            }
-        )
-      + force_destroy  = false
-      + id             = (known after apply)
-      + name           = "ai-for-life-local-model-pending-approval"
-      + name_prefix    = (known after apply)
-      + tags_all       = {
+  # module.ingest_api.aws_api_gateway_stage.v1 will be created
+  + resource "aws_api_gateway_stage" "v1" {
+      + arn           = (known after apply)
+      + deployment_id = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + rest_api_id   = (known after apply)
+      + stage_name    = "v1"
+      + tags_all      = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
           + "Project"     = "ai-for-life"
         }
+      + web_acl_arn   = (known after apply)
     }
 
-  # module.model_release.aws_cloudwatch_event_target.dispatch will be created
-  + resource "aws_cloudwatch_event_target" "dispatch" {
-      + arn            = (known after apply)
-      + event_bus_name = "default"
-      + force_destroy  = false
-      + id             = (known after apply)
-      + rule           = "ai-for-life-local-model-pending-approval"
-      + target_id      = (known after apply)
+  # module.ingest_api.aws_api_gateway_usage_plan.app will be created
+  + resource "aws_api_gateway_usage_plan" "app" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "ai-for-life-local-app"
+      + tags_all = {
+          + "Environment" = "local"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "ai-for-life"
+        }
+
+      + api_stages {
+          + api_id = (known after apply)
+          + stage  = "v1"
+        }
+
+      + throttle_settings {
+          + burst_limit = 10
+          + rate_limit  = 5
+        }
     }
 
-  # module.model_release.aws_cloudwatch_log_group.dispatch will be created
-  + resource "aws_cloudwatch_log_group" "dispatch" {
+  # module.ingest_api.aws_api_gateway_usage_plan_key.app will be created
+  + resource "aws_api_gateway_usage_plan_key" "app" {
+      + id            = (known after apply)
+      + key_id        = (known after apply)
+      + key_type      = "API_KEY"
+      + name          = (known after apply)
+      + usage_plan_id = (known after apply)
+      + value         = (known after apply)
+    }
+
+  # module.ingest_api.aws_cloudwatch_log_group.admin will be created
+  + resource "aws_cloudwatch_log_group" "admin" {
       + arn               = (known after apply)
       + id                = (known after apply)
       + log_group_class   = (known after apply)
-      + name              = "/aws/lambda/ai-for-life-local-model-release-dispatch"
+      + name              = "/aws/lambda/ai-for-life-local-trial-admin"
       + name_prefix       = (known after apply)
       + retention_in_days = 14
       + skip_destroy      = false
@@ -696,27 +357,115 @@ Terraform will perform the following actions:
         }
     }
 
-  # module.model_release.aws_iam_openid_connect_provider.github[0] will be created
-  + resource "aws_iam_openid_connect_provider" "github" {
-      + arn             = (known after apply)
-      + client_id_list  = [
-          + "sts.amazonaws.com",
-        ]
-      + id              = (known after apply)
-      + tags_all        = {
+  # module.ingest_api.aws_cloudwatch_log_group.ingest will be created
+  + resource "aws_cloudwatch_log_group" "ingest" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/lambda/ai-for-life-local-ingest"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 14
+      + skip_destroy      = false
+      + tags_all          = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
           + "Project"     = "ai-for-life"
         }
-      + thumbprint_list = [
-          + "6938fd4d98bab03faadb97b34396831e3780aea1",
-          + "1c58a3a8518e8759bf075b76b750d4f2df264fcd",
-        ]
-      + url             = "https://token.actions.githubusercontent.com"
     }
 
-  # module.model_release.aws_iam_role.dispatch will be created
-  + resource "aws_iam_role" "dispatch" {
+  # module.ingest_api.aws_dynamodb_table.outcomes will be created
+  + resource "aws_dynamodb_table" "outcomes" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "examId"
+      + id               = (known after apply)
+      + name             = "ai-for-life-local-label-outcomes"
+      + read_capacity    = (known after apply)
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = {
+          + "Environment" = "local"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "ai-for-life"
+        }
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "examId"
+          + type = "S"
+        }
+      + attribute {
+          + name = "trial"
+          + type = "S"
+        }
+
+      + global_secondary_index {
+          + hash_key           = "trial"
+          + name               = "trial-index"
+          + non_key_attributes = []
+          + projection_type    = "ALL"
+          + read_capacity      = (known after apply)
+          + write_capacity     = (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      + point_in_time_recovery {
+          + enabled                 = false
+          + recovery_period_in_days = (known after apply)
+        }
+
+      + server_side_encryption {
+          + enabled     = true
+          + kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/98b77167-7efc-4c90-882a-16e6a057eb87"
+        }
+
+      + ttl (known after apply)
+    }
+
+  # module.ingest_api.aws_dynamodb_table.trials will be created
+  + resource "aws_dynamodb_table" "trials" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "modality"
+      + id               = (known after apply)
+      + name             = "ai-for-life-local-shadow-trials"
+      + range_key        = "pair"
+      + read_capacity    = (known after apply)
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = {
+          + "Environment" = "local"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "ai-for-life"
+        }
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "modality"
+          + type = "S"
+        }
+      + attribute {
+          + name = "pair"
+          + type = "S"
+        }
+
+      + point_in_time_recovery {
+          + enabled                 = false
+          + recovery_period_in_days = (known after apply)
+        }
+
+      + server_side_encryption {
+          + enabled     = true
+          + kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/98b77167-7efc-4c90-882a-16e6a057eb87"
+        }
+
+      + ttl (known after apply)
+    }
+
+  # module.ingest_api.aws_iam_role.admin will be created
+  + resource "aws_iam_role" "admin" {
       + arn                   = (known after apply)
       + assume_role_policy    = jsonencode(
             {
@@ -737,7 +486,7 @@ Terraform will perform the following actions:
       + id                    = (known after apply)
       + managed_policy_arns   = (known after apply)
       + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-ModelReleaseDispatch"
+      + name                  = "ai-for-life-local-TrialAdmin"
       + name_prefix           = (known after apply)
       + path                  = "/"
       + tags_all              = {
@@ -750,16 +499,29 @@ Terraform will perform the following actions:
       + inline_policy (known after apply)
     }
 
-  # module.model_release.aws_iam_role.github[0] will be created
-  + resource "aws_iam_role" "github" {
+  # module.ingest_api.aws_iam_role.ingest will be created
+  + resource "aws_iam_role" "ingest" {
       + arn                   = (known after apply)
-      + assume_role_policy    = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
       + create_date           = (known after apply)
       + force_detach_policies = false
       + id                    = (known after apply)
       + managed_policy_arns   = (known after apply)
       + max_session_duration  = 3600
-      + name                  = "ai-for-life-local-GitHubModelRelease"
+      + name                  = "ai-for-life-local-IngestApi"
       + name_prefix           = (known after apply)
       + path                  = "/"
       + tags_all              = {
@@ -772,33 +534,33 @@ Terraform will perform the following actions:
       + inline_policy (known after apply)
     }
 
-  # module.model_release.aws_iam_role_policy.dispatch will be created
-  + resource "aws_iam_role_policy" "dispatch" {
+  # module.ingest_api.aws_iam_role_policy.admin will be created
+  + resource "aws_iam_role_policy" "admin" {
       + id          = (known after apply)
-      + name        = "dispatch"
+      + name        = "trial-admin"
       + name_prefix = (known after apply)
       + policy      = (known after apply)
       + role        = (known after apply)
     }
 
-  # module.model_release.aws_iam_role_policy.github[0] will be created
-  + resource "aws_iam_role_policy" "github" {
+  # module.ingest_api.aws_iam_role_policy.ingest will be created
+  + resource "aws_iam_role_policy" "ingest" {
       + id          = (known after apply)
-      + name        = "model-release"
+      + name        = "ingest"
       + name_prefix = (known after apply)
       + policy      = (known after apply)
       + role        = (known after apply)
     }
 
-  # module.model_release.aws_lambda_function.dispatch will be created
-  + resource "aws_lambda_function" "dispatch" {
+  # module.ingest_api.aws_lambda_function.admin will be created
+  + resource "aws_lambda_function" "admin" {
       + architectures                  = (known after apply)
       + arn                            = (known after apply)
       + code_sha256                    = (known after apply)
-      + description                    = "SageMaker model package PendingManualApproval to GitHub model-shadow dispatch"
-      + filename                       = "../../modules/model_release/.build/ai-for-life-local-model-release.zip"
-      + function_name                  = "ai-for-life-local-model-release-dispatch"
-      + handler                        = "model_release.dispatch.handler"
+      + description                    = "Supersede / close shadow trials (called by app repo workflows)"
+      + filename                       = "../../modules/ingest_api/.build/ai-for-life-local-ingest.zip"
+      + function_name                  = "ai-for-life-local-trial-admin"
+      + handler                        = "shadow_trials.admin.handler"
       + id                             = (known after apply)
       + invoke_arn                     = (known after apply)
       + last_modified                  = (known after apply)
@@ -813,18 +575,20 @@ Terraform will perform the following actions:
       + signing_job_arn                = (known after apply)
       + signing_profile_version_arn    = (known after apply)
       + skip_destroy                   = false
-      + source_code_hash               = "4CRpZS9kQw/EBYU4Z/Fdkh/oMoH4PYaP8HfuQD38h8w="
+      + source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
       + source_code_size               = (known after apply)
       + tags_all                       = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
           + "Project"     = "ai-for-life"
         }
-      + timeout                        = 30
+      + timeout                        = 15
       + version                        = (known after apply)
 
       + environment {
-          + variables = (known after apply)
+          + variables = {
+              + "TRIALS_TABLE" = "ai-for-life-local-shadow-trials"
+            }
         }
 
       + ephemeral_storage (known after apply)
@@ -834,383 +598,163 @@ Terraform will perform the following actions:
       + tracing_config (known after apply)
     }
 
-  # module.model_release.aws_lambda_permission.events will be created
-  + resource "aws_lambda_permission" "events" {
-      + action              = "lambda:InvokeFunction"
-      + function_name       = "ai-for-life-local-model-release-dispatch"
-      + id                  = (known after apply)
-      + principal           = "events.amazonaws.com"
-      + source_arn          = (known after apply)
-      + statement_id        = "AllowEventBridge"
-      + statement_id_prefix = (known after apply)
-    }
-
-  # module.model_release.aws_secretsmanager_secret.github_token will be created
-  + resource "aws_secretsmanager_secret" "github_token" {
+  # module.ingest_api.aws_lambda_function.ingest will be created
+  + resource "aws_lambda_function" "ingest" {
+      + architectures                  = (known after apply)
       + arn                            = (known after apply)
-      + description                    = "Fine-grained GitHub token for repository_dispatch on Jsims398/cs401r-android-app"
-      + force_overwrite_replica_secret = false
+      + code_sha256                    = (known after apply)
+      + description                    = "App ingest + clinician label API"
+      + filename                       = "../../modules/ingest_api/.build/ai-for-life-local-ingest.zip"
+      + function_name                  = "ai-for-life-local-ingest"
+      + handler                        = "ingest.handler.handler"
       + id                             = (known after apply)
-      + name                           = "ai-for-life-local-github-dispatch-token"
-      + name_prefix                    = (known after apply)
-      + policy                         = (known after apply)
-      + recovery_window_in_days        = 0
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 256
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + reserved_concurrent_executions = -1
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
+      + source_code_size               = (known after apply)
       + tags_all                       = {
           + "Environment" = "local"
           + "ManagedBy"   = "terraform"
           + "Project"     = "ai-for-life"
         }
+      + timeout                        = 15
+      + version                        = (known after apply)
 
-      + replica (known after apply)
+      + environment {
+          + variables = {
+              + "DATA_BUCKET"             = "ai-for-life-local-data-000000000000"
+              + "GITHUB_API_URL"          = "http://host.docker.internal:8765"
+              + "GITHUB_REPO"             = "Jsims398/cs401r-android-app"
+              + "GITHUB_TOKEN_SECRET_ARN" = "arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi"
+              + "N_MAX"                   = "10"
+              + "N_MIN"                   = "6"
+              + "OUTCOMES_TABLE"          = "ai-for-life-local-label-outcomes"
+              + "P_MAX"                   = "0.05"
+              + "S3_ENDPOINT_URL"         = "http://s3.localhost.localstack.cloud:4566"
+              + "TRIALS_TABLE"            = "ai-for-life-local-shadow-trials"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
     }
 
-  # module.vpc.aws_internet_gateway.this will be created
-  + resource "aws_internet_gateway" "this" {
-      + arn      = (known after apply)
-      + id       = (known after apply)
-      + owner_id = (known after apply)
-      + tags     = {
-          + "Name" = "ai-for-life-local-igw"
-        }
-      + tags_all = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-igw"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id   = (known after apply)
+  # module.ingest_api.aws_lambda_permission.api will be created
+  + resource "aws_lambda_permission" "api" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "ai-for-life-local-ingest"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowApiGateway"
+      + statement_id_prefix = (known after apply)
     }
 
-  # module.vpc.aws_route_table.private will be created
-  + resource "aws_route_table" "private" {
-      + arn              = (known after apply)
-      + id               = (known after apply)
-      + owner_id         = (known after apply)
-      + propagating_vgws = (known after apply)
-      + route            = (known after apply)
-      + tags             = {
-          + "Name" = "ai-for-life-local-private-rt"
-        }
-      + tags_all         = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-private-rt"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id           = (known after apply)
+  # module.model_release.aws_lambda_function.dispatch will be updated in-place
+  ~ resource "aws_lambda_function" "dispatch" {
+        id                             = "ai-for-life-local-model-release-dispatch"
+      ~ last_modified                  = "2026-12-02T05:22:14.226629+0000" -> (known after apply)
+      ~ source_code_hash               = "4CRpZS9kQw/EBYU4Z/Fdkh/oMoH4PYaP8HfuQD38h8w=" -> "QtEAkcpC5jaCzRmhXHRcK5LnizvvtjtPrsNCO8iwW4w="
+        tags                           = {}
+        # (27 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
     }
 
-  # module.vpc.aws_route_table.public will be created
-  + resource "aws_route_table" "public" {
-      + arn              = (known after apply)
-      + id               = (known after apply)
-      + owner_id         = (known after apply)
-      + propagating_vgws = (known after apply)
-      + route            = [
-          + {
-              + cidr_block                 = "0.0.0.0/0"
-              + gateway_id                 = (known after apply)
-                # (11 unchanged attributes hidden)
-            },
-        ]
-      + tags             = {
-          + "Name" = "ai-for-life-local-public-rt"
-        }
-      + tags_all         = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-public-rt"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id           = (known after apply)
-    }
-
-  # module.vpc.aws_route_table_association.private will be created
-  + resource "aws_route_table_association" "private" {
-      + id             = (known after apply)
-      + route_table_id = (known after apply)
-      + subnet_id      = (known after apply)
-    }
-
-  # module.vpc.aws_route_table_association.public will be created
-  + resource "aws_route_table_association" "public" {
-      + id             = (known after apply)
-      + route_table_id = (known after apply)
-      + subnet_id      = (known after apply)
-    }
-
-  # module.vpc.aws_security_group.sagemaker will be created
-  + resource "aws_security_group" "sagemaker" {
-      + arn                    = (known after apply)
-      + description            = "SageMaker Studio and jobs: VPC-internal ingress only"
-      + egress                 = [
-          + {
-              + cidr_blocks      = [
-                  + "0.0.0.0/0",
-                ]
-              + description      = "All outbound"
-              + from_port        = 0
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "-1"
-              + security_groups  = []
-              + self             = false
-              + to_port          = 0
-            },
-        ]
-      + id                     = (known after apply)
-      + ingress                = [
-          + {
-              + cidr_blocks      = [
-                  + "10.0.0.0/16",
-                ]
-              + description      = "All traffic from within the VPC"
-              + from_port        = 0
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "-1"
-              + security_groups  = []
-              + self             = false
-              + to_port          = 0
-            },
-        ]
-      + name                   = "ai-for-life-local-sagemaker-sg"
-      + name_prefix            = (known after apply)
-      + owner_id               = (known after apply)
-      + revoke_rules_on_delete = false
-      + tags                   = {
-          + "Name" = "ai-for-life-local-sagemaker-sg"
-        }
-      + tags_all               = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-sagemaker-sg"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id                 = (known after apply)
-    }
-
-  # module.vpc.aws_subnet.private will be created
-  + resource "aws_subnet" "private" {
-      + arn                                            = (known after apply)
-      + assign_ipv6_address_on_creation                = false
-      + availability_zone                              = "us-east-1a"
-      + availability_zone_id                           = (known after apply)
-      + cidr_block                                     = "10.0.1.0/24"
-      + enable_dns64                                   = false
-      + enable_resource_name_dns_a_record_on_launch    = false
-      + enable_resource_name_dns_aaaa_record_on_launch = false
-      + id                                             = (known after apply)
-      + ipv6_cidr_block_association_id                 = (known after apply)
-      + ipv6_native                                    = false
-      + map_public_ip_on_launch                        = false
-      + owner_id                                       = (known after apply)
-      + private_dns_hostname_type_on_launch            = (known after apply)
-      + tags                                           = {
-          + "Name" = "ai-for-life-local-private-1"
-        }
-      + tags_all                                       = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-private-1"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id                                         = (known after apply)
-    }
-
-  # module.vpc.aws_subnet.public will be created
-  + resource "aws_subnet" "public" {
-      + arn                                            = (known after apply)
-      + assign_ipv6_address_on_creation                = false
-      + availability_zone                              = "us-east-1a"
-      + availability_zone_id                           = (known after apply)
-      + cidr_block                                     = "10.0.100.0/24"
-      + enable_dns64                                   = false
-      + enable_resource_name_dns_a_record_on_launch    = false
-      + enable_resource_name_dns_aaaa_record_on_launch = false
-      + id                                             = (known after apply)
-      + ipv6_cidr_block_association_id                 = (known after apply)
-      + ipv6_native                                    = false
-      + map_public_ip_on_launch                        = true
-      + owner_id                                       = (known after apply)
-      + private_dns_hostname_type_on_launch            = (known after apply)
-      + tags                                           = {
-          + "Name" = "ai-for-life-local-public-1"
-        }
-      + tags_all                                       = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-public-1"
-          + "Project"     = "ai-for-life"
-        }
-      + vpc_id                                         = (known after apply)
-    }
-
-  # module.vpc.aws_vpc.this will be created
-  + resource "aws_vpc" "this" {
-      + arn                                  = (known after apply)
-      + cidr_block                           = "10.0.0.0/16"
-      + default_network_acl_id               = (known after apply)
-      + default_route_table_id               = (known after apply)
-      + default_security_group_id            = (known after apply)
-      + dhcp_options_id                      = (known after apply)
-      + enable_dns_hostnames                 = true
-      + enable_dns_support                   = true
-      + enable_network_address_usage_metrics = (known after apply)
-      + id                                   = (known after apply)
-      + instance_tenancy                     = "default"
-      + ipv6_association_id                  = (known after apply)
-      + ipv6_cidr_block                      = (known after apply)
-      + ipv6_cidr_block_network_border_group = (known after apply)
-      + main_route_table_id                  = (known after apply)
-      + owner_id                             = (known after apply)
-      + tags                                 = {
-          + "Name" = "ai-for-life-local-vpc"
-        }
-      + tags_all                             = {
-          + "Environment" = "local"
-          + "ManagedBy"   = "terraform"
-          + "Name"        = "ai-for-life-local-vpc"
-          + "Project"     = "ai-for-life"
-        }
-    }
-
-Plan: 47 to add, 0 to change, 0 to destroy.
+Plan: 30 to add, 1 to change, 0 to destroy.
 
 Changes to Outputs:
-  + artifacts_bucket_name     = (known after apply)
-  + data_bucket_name          = (known after apply)
-  + data_uploader_role_arn    = (known after apply)
-  + dispatch_function_name    = "ai-for-life-local-model-release-dispatch"
-  + dispatch_token_secret_arn = (known after apply)
-  + event_pattern             = jsonencode(
-        {
-          + detail      = {
-              + ModelApprovalStatus   = [
-                  + "PendingManualApproval",
-                ]
-              + ModelPackageGroupName = [
-                  + "ai-for-life-local-heart",
-                  + "ai-for-life-local-lung",
-                  + "ai-for-life-local-ear",
-                  + "ai-for-life-local-skin",
-                ]
-            }
-          + detail-type = [
-              + "SageMaker Model Package State Change",
-            ]
-          + source      = [
-              + "aws.sagemaker",
-            ]
-        }
-    )
-  + event_rule_name           = "ai-for-life-local-model-pending-approval"
-  + github_role_arn           = (known after apply)
-  + kms_key_arn               = (known after apply)
-  + ml_engineer_role_arn      = (known after apply)
-  + private_subnet_id         = (known after apply)
-  + vpc_id                    = (known after apply)
-module.model_release.aws_iam_openid_connect_provider.github[0]: Creating...
-module.kms.aws_kms_key.this: Creating...
-module.model_release.aws_secretsmanager_secret.github_token: Creating...
-module.model_release.aws_cloudwatch_log_group.dispatch: Creating...
-module.model_release.aws_iam_role.dispatch: Creating...
-module.model_release.aws_cloudwatch_event_rule.pending_model: Creating...
-module.iam.aws_iam_role.ml_engineer: Creating...
-module.vpc.aws_vpc.this: Creating...
-module.iam.aws_iam_role.data_uploader: Creating...
-module.data_bucket.aws_s3_bucket.this: Creating...
-module.model_release.aws_iam_openid_connect_provider.github[0]: Creation complete after 0s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
-module.artifacts_bucket.aws_s3_bucket.this: Creating...
-module.data_bucket.aws_s3_bucket.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
-module.model_release.aws_iam_role.github[0]: Creating...
-module.iam.aws_iam_role.data_uploader: Creation complete after 0s [id=ai-for-life-local-DataUploader]
-module.data_bucket.aws_s3_bucket_public_access_block.this: Creating...
-module.iam.aws_iam_role.ml_engineer: Creation complete after 0s [id=ai-for-life-local-MLEngineer]
-module.data_bucket.aws_s3_bucket_versioning.this: Creating...
-module.model_release.aws_cloudwatch_event_rule.pending_model: Creation complete after 0s [id=ai-for-life-local-model-pending-approval]
-module.model_release.aws_iam_role.dispatch: Creation complete after 0s [id=ai-for-life-local-ModelReleaseDispatch]
-module.model_release.aws_cloudwatch_log_group.dispatch: Creation complete after 0s [id=/aws/lambda/ai-for-life-local-model-release-dispatch]
-module.model_release.aws_secretsmanager_secret.github_token: Creation complete after 0s [id=arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi]
-module.model_release.aws_iam_role_policy.dispatch: Creating...
-module.artifacts_bucket.aws_s3_bucket.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Creating...
-module.artifacts_bucket.aws_s3_bucket_versioning.this: Creating...
-module.data_bucket.aws_s3_bucket_public_access_block.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
-module.data_bucket.aws_s3_bucket_policy.tls_only: Creating...
-module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creating...
-module.data_bucket.aws_s3_bucket_policy.tls_only: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
-module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.model_release.aws_iam_role.github[0]: Creation complete after 0s [id=ai-for-life-local-GitHubModelRelease]
-module.model_release.aws_iam_role_policy.dispatch: Creation complete after 0s [id=ai-for-life-local-ModelReleaseDispatch:dispatch]
-module.model_release.aws_lambda_function.dispatch: Creating...
-module.data_bucket.aws_s3_bucket_versioning.this: Creation complete after 1s [id=ai-for-life-local-data-000000000000]
-module.artifacts_bucket.aws_s3_bucket_versioning.this: Creation complete after 1s [id=ai-for-life-local-artifacts-000000000000]
-module.model_release.aws_lambda_function.dispatch: Creation complete after 5s [id=ai-for-life-local-model-release-dispatch]
-module.model_release.aws_lambda_permission.events: Creating...
-module.model_release.aws_cloudwatch_event_target.dispatch: Creating...
-module.model_release.aws_lambda_permission.events: Creation complete after 0s [id=AllowEventBridge]
-module.model_release.aws_cloudwatch_event_target.dispatch: Creation complete after 0s [id=ai-for-life-local-model-pending-approval-terraform-20261202052219278300000002]
-module.kms.aws_kms_key.this: Creation complete after 9s [id=98b77167-7efc-4c90-882a-16e6a057eb87]
-module.kms.aws_kms_alias.this: Creating...
-module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creating...
-module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creating...
-module.model_release.aws_iam_role_policy.github[0]: Creating...
-module.iam.aws_iam_policy.ml_engineer: Creating...
-module.iam.aws_iam_policy.data_uploader: Creating...
-module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
-module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.data_bucket.aws_s3_object.prefixes["datasets/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["processed/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Creation complete after 0s [id=app-uploads/labeled/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creation complete after 0s [id=app-uploads/raw/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creation complete after 0s [id=app-uploads/quarantine/]
-module.data_bucket.aws_s3_object.prefixes["datasets/"]: Creation complete after 0s [id=datasets/]
-module.data_bucket.aws_s3_object.prefixes["processed/"]: Creation complete after 0s [id=processed/]
-module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Creating...
-module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creating...
-module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Creating...
-module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Creating...
-module.kms.aws_kms_alias.this: Creation complete after 0s [id=alias/ai-for-life-local]
-module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Creation complete after 0s [id=models/baseline/]
-module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creation complete after 0s [id=pipeline/]
-module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Creation complete after 0s [id=code/]
-module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Creation complete after 0s [id=models/]
-module.iam.aws_iam_policy.data_uploader: Creation complete after 0s [id=arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy]
-module.model_release.aws_iam_role_policy.github[0]: Creation complete after 0s [id=ai-for-life-local-GitHubModelRelease:model-release]
-module.iam.aws_iam_role_policy_attachment.data_uploader: Creating...
-module.iam.aws_iam_policy.ml_engineer: Creation complete after 0s [id=arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy]
-module.iam.aws_iam_role_policy_attachment.ml_engineer: Creating...
-module.iam.aws_iam_role_policy_attachment.data_uploader: Creation complete after 0s [id=ai-for-life-local-DataUploader-20261202052222836000000003]
-module.iam.aws_iam_role_policy_attachment.ml_engineer: Creation complete after 0s [id=ai-for-life-local-MLEngineer-20261202052222836000000004]
-module.vpc.aws_vpc.this: Still creating... [00m10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 10s [id=vpc-d5c77f1817d696914]
-module.vpc.aws_internet_gateway.this: Creating...
-module.vpc.aws_route_table.private: Creating...
-module.vpc.aws_subnet.private: Creating...
-module.vpc.aws_subnet.public: Creating...
-module.vpc.aws_security_group.sagemaker: Creating...
-module.vpc.aws_subnet.private: Creation complete after 1s [id=subnet-33c660f08a0b17074]
-module.vpc.aws_internet_gateway.this: Creation complete after 1s [id=igw-670df766e862858fd]
-module.vpc.aws_route_table.public: Creating...
-module.vpc.aws_route_table.private: Creation complete after 1s [id=rtb-3db2bdc81a873d91c]
-module.vpc.aws_route_table_association.private: Creating...
-module.vpc.aws_route_table_association.private: Creation complete after 0s [id=rtbassoc-924ebb38279db02d6]
-module.vpc.aws_security_group.sagemaker: Creation complete after 1s [id=sg-ff129d45201f548e2]
-module.vpc.aws_route_table.public: Creation complete after 0s [id=rtb-436bd89236eb43c5f]
-module.vpc.aws_subnet.public: Still creating... [00m10s elapsed]
-module.vpc.aws_subnet.public: Creation complete after 11s [id=subnet-56ab53bedff697e24]
-module.vpc.aws_route_table_association.public: Creating...
-module.vpc.aws_route_table_association.public: Creation complete after 0s [id=rtbassoc-f95b467ea0fe33f68]
+  + api_invoke_url            = (known after apply)
+  + api_key_value             = (sensitive value)
+  + ingest_function_name      = "ai-for-life-local-ingest"
+  + outcomes_table_name       = "ai-for-life-local-label-outcomes"
+  + rest_api_id               = (known after apply)
+  + trial_admin_function_name = "ai-for-life-local-trial-admin"
+  + trials_table_name         = "ai-for-life-local-shadow-trials"
+module.ingest_api.aws_cloudwatch_log_group.ingest: Creating...
+module.ingest_api.aws_cloudwatch_log_group.admin: Creating...
+module.ingest_api.aws_iam_role.admin: Creating...
+module.ingest_api.aws_api_gateway_api_key.app: Creating...
+module.ingest_api.aws_iam_role.ingest: Creating...
+module.ingest_api.aws_api_gateway_rest_api.this: Creating...
+module.ingest_api.aws_dynamodb_table.trials: Creating...
+module.ingest_api.aws_dynamodb_table.outcomes: Creating...
+module.model_release.aws_lambda_function.dispatch: Modifying... [id=ai-for-life-local-model-release-dispatch]
+module.ingest_api.aws_iam_role.admin: Creation complete after 0s [id=ai-for-life-local-TrialAdmin]
+module.ingest_api.aws_cloudwatch_log_group.admin: Creation complete after 0s [id=/aws/lambda/ai-for-life-local-trial-admin]
+module.ingest_api.aws_iam_role.ingest: Creation complete after 0s [id=ai-for-life-local-IngestApi]
+module.ingest_api.aws_cloudwatch_log_group.ingest: Creation complete after 0s [id=/aws/lambda/ai-for-life-local-ingest]
+module.ingest_api.aws_api_gateway_api_key.app: Creation complete after 0s [id=95y1rt4cu3]
+module.ingest_api.aws_api_gateway_rest_api.this: Creation complete after 1s [id=o7yndvyqlc]
+module.ingest_api.aws_api_gateway_resource.uploads: Creating...
+module.ingest_api.aws_api_gateway_resource.exams: Creating...
+module.ingest_api.aws_api_gateway_resource.uploads: Creation complete after 0s [id=rbgd03fuxw]
+module.ingest_api.aws_api_gateway_resource.exams: Creation complete after 0s [id=wr3bfuvu2w]
+module.ingest_api.aws_api_gateway_resource.exam: Creating...
+module.ingest_api.aws_api_gateway_resource.upload_exam: Creating...
+module.ingest_api.aws_api_gateway_resource.upload_exam: Creation complete after 0s [id=ma9y69lahc]
+module.ingest_api.aws_api_gateway_resource.exam: Creation complete after 0s [id=2svbfqsqbw]
+module.ingest_api.aws_api_gateway_resource.complete: Creating...
+module.ingest_api.aws_api_gateway_resource.label: Creating...
+module.ingest_api.aws_api_gateway_resource.label: Creation complete after 0s [id=1mzor1eq9c]
+module.ingest_api.aws_api_gateway_resource.complete: Creation complete after 0s [id=7whpxkk0bi]
+module.ingest_api.aws_api_gateway_method.post["label"]: Creating...
+module.ingest_api.aws_api_gateway_method.post["uploads"]: Creating...
+module.ingest_api.aws_api_gateway_method.post["complete"]: Creating...
+module.ingest_api.aws_api_gateway_method.post["label"]: Creation complete after 0s [id=agm-o7yndvyqlc-1mzor1eq9c-POST]
+module.ingest_api.aws_api_gateway_method.post["uploads"]: Creation complete after 0s [id=agm-o7yndvyqlc-rbgd03fuxw-POST]
+module.ingest_api.aws_api_gateway_method.post["complete"]: Creation complete after 0s [id=agm-o7yndvyqlc-7whpxkk0bi-POST]
+module.ingest_api.aws_dynamodb_table.trials: Creation complete after 2s [id=ai-for-life-local-shadow-trials]
+module.ingest_api.aws_iam_role_policy.admin: Creating...
+module.ingest_api.aws_dynamodb_table.outcomes: Creation complete after 2s [id=ai-for-life-local-label-outcomes]
+module.ingest_api.aws_iam_role_policy.ingest: Creating...
+module.ingest_api.aws_iam_role_policy.admin: Creation complete after 0s [id=ai-for-life-local-TrialAdmin:trial-admin]
+module.ingest_api.aws_lambda_function.admin: Creating...
+module.ingest_api.aws_iam_role_policy.ingest: Creation complete after 1s [id=ai-for-life-local-IngestApi:ingest]
+module.ingest_api.aws_lambda_function.ingest: Creating...
+module.model_release.aws_lambda_function.dispatch: Modifications complete after 5s [id=ai-for-life-local-model-release-dispatch]
+module.ingest_api.aws_lambda_function.admin: Creation complete after 8s [id=ai-for-life-local-trial-admin]
+aws_iam_role_policy.github_trial_admin: Creating...
+aws_iam_role_policy.github_trial_admin: Creation complete after 0s [id=ai-for-life-local-GitHubModelRelease:trial-admin-invoke]
+module.ingest_api.aws_lambda_function.ingest: Still creating... [00m10s elapsed]
+module.ingest_api.aws_lambda_function.ingest: Creation complete after 12s [id=ai-for-life-local-ingest]
+module.ingest_api.aws_lambda_permission.api: Creating...
+module.ingest_api.aws_api_gateway_integration.post["complete"]: Creating...
+module.ingest_api.aws_api_gateway_integration.post["label"]: Creating...
+module.ingest_api.aws_api_gateway_integration.post["uploads"]: Creating...
+module.ingest_api.aws_lambda_permission.api: Creation complete after 0s [id=AllowApiGateway]
+module.ingest_api.aws_api_gateway_integration.post["label"]: Creation complete after 0s [id=agi-o7yndvyqlc-1mzor1eq9c-POST]
+module.ingest_api.aws_api_gateway_integration.post["complete"]: Creation complete after 0s [id=agi-o7yndvyqlc-7whpxkk0bi-POST]
+module.ingest_api.aws_api_gateway_integration.post["uploads"]: Creation complete after 0s [id=agi-o7yndvyqlc-rbgd03fuxw-POST]
+module.ingest_api.aws_api_gateway_deployment.this: Creating...
+module.ingest_api.aws_api_gateway_deployment.this: Creation complete after 0s [id=c6bbsiv4rj]
+module.ingest_api.aws_api_gateway_stage.v1: Creating...
+module.ingest_api.aws_api_gateway_stage.v1: Creation complete after 0s [id=ags-o7yndvyqlc-v1]
+module.ingest_api.aws_api_gateway_usage_plan.app: Creating...
+module.ingest_api.aws_api_gateway_usage_plan.app: Creation complete after 0s [id=1c8hvdppdj]
+module.ingest_api.aws_api_gateway_usage_plan_key.app: Creating...
+module.ingest_api.aws_api_gateway_usage_plan_key.app: Creation complete after 0s [id=95y1rt4cu3]
 
-Apply complete! Resources: 47 added, 0 changed, 0 destroyed.
+Apply complete! Resources: 30 added, 1 changed, 0 destroyed.
 
 Outputs:
 
+api_invoke_url = "https://o7yndvyqlc.execute-api.us-east-1.amazonaws.com/v1/"
+api_key_value = <sensitive>
 artifacts_bucket_name = "ai-for-life-local-artifacts-000000000000"
 data_bucket_name = "ai-for-life-local-data-000000000000"
 data_uploader_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-DataUploader"
@@ -1219,9 +763,14 @@ dispatch_token_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secre
 event_pattern = "{\"detail\":{\"ModelApprovalStatus\":[\"PendingManualApproval\"],\"ModelPackageGroupName\":[\"ai-for-life-local-heart\",\"ai-for-life-local-lung\",\"ai-for-life-local-ear\",\"ai-for-life-local-skin\"]},\"detail-type\":[\"SageMaker Model Package State Change\"],\"source\":[\"aws.sagemaker\"]}"
 event_rule_name = "ai-for-life-local-model-pending-approval"
 github_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-GitHubModelRelease"
+ingest_function_name = "ai-for-life-local-ingest"
 kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/98b77167-7efc-4c90-882a-16e6a057eb87"
 ml_engineer_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-MLEngineer"
+outcomes_table_name = "ai-for-life-local-label-outcomes"
 private_subnet_id = "subnet-33c660f08a0b17074"
+rest_api_id = "o7yndvyqlc"
+trial_admin_function_name = "ai-for-life-local-trial-admin"
+trials_table_name = "ai-for-life-local-shadow-trials"
 vpc_id = "vpc-d5c77f1817d696914"
 
 == awslocal sts get-caller-identity ==
@@ -1310,9 +859,11 @@ Continuing with 'awslocal'...
 Continuing with 'awslocal'...
 
 [
+    "ai-for-life-local-IngestApi",
     "ai-for-life-local-DataUploader",
     "ai-for-life-local-MLEngineer",
     "ai-for-life-local-GitHubModelRelease",
+    "ai-for-life-local-TrialAdmin",
     "ai-for-life-local-ModelReleaseDispatch"
 ]
 

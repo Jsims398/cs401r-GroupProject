@@ -60,3 +60,39 @@ output "github_role_arn" {
   description = "Role GitHub Actions assume via OIDC (null when disabled)"
   value       = module.model_release.github_role_arn
 }
+
+output "api_invoke_url" {
+  description = "Base URL for the app Settings page (ends with /)"
+  value       = module.ingest_api.api_invoke_url
+}
+
+output "rest_api_id" {
+  description = "REST API id"
+  value       = module.ingest_api.rest_api_id
+}
+
+output "api_key_value" {
+  description = "App API key (sensitive): terraform output -raw api_key_value"
+  value       = module.ingest_api.api_key_value
+  sensitive   = true
+}
+
+output "ingest_function_name" {
+  description = "Ingest + label Lambda"
+  value       = module.ingest_api.ingest_function_name
+}
+
+output "trial_admin_function_name" {
+  description = "Trial admin Lambda invoked by the app repo workflows"
+  value       = module.ingest_api.trial_admin_function_name
+}
+
+output "outcomes_table_name" {
+  description = "DynamoDB label outcomes table"
+  value       = module.ingest_api.outcomes_table_name
+}
+
+output "trials_table_name" {
+  description = "DynamoDB shadow trial tallies table"
+  value       = module.ingest_api.trials_table_name
+}

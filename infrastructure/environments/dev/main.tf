@@ -95,3 +95,32 @@ module "model_release" {
   kms_key_arn          = module.kms.key_arn
   services_source_dir  = "${path.root}/../../../services"
 }
+
+module "ingest_api" {
+  source                  = "../../modules/ingest_api"
+  project                 = var.project
+  environment             = var.environment
+  data_bucket_arn         = module.data_bucket.bucket_arn
+  data_bucket_name        = module.data_bucket.bucket_name
+  kms_key_arn             = module.kms.key_arn
+  services_source_dir     = "${path.root}/../../../services"
+  github_repo             = var.github_repo
+  github_token_secret_arn = module.model_release.dispatch_token_secret_arn
+  n_min                   = var.trial_n_min
+  n_max                   = var.trial_n_max
+  p_max                   = var.trial_p_max
+}
+
+# GitHub Actions (model_release OIDC role) may invoke the trial admin Lambda (P5 workflows).
+resource "aws_iam_role_policy" "github_trial_admin" {
+  name = "trial-admin-invoke"
+  role = module.model_release.github_role_name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "lambda:InvokeFunction"
+      Resource = module.ingest_api.trial_admin_function_arn
+    }]
+  })
+}
