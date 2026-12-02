@@ -1,5 +1,5 @@
-== AI for Life â€” LocalStack validation ==
-date: 2026-11-05T22:15:11Z
+== AI for Life - LocalStack validation ==
+date: 2026-12-02T05:13:49Z
 
 == terraform init ==
 Initializing the backend...
@@ -21,16 +21,208 @@ rerun this command to reinitialize your working directory. If you forget, other
 commands will detect it and remind you to do so if necessary.
 
 == terraform apply ==
-module.vpc.data.aws_region.current: Reading...
 module.artifacts_bucket.data.aws_caller_identity.current: Reading...
-module.iam.data.aws_region.current: Reading...
 module.iam.data.aws_caller_identity.current: Reading...
 module.data_bucket.data.aws_caller_identity.current: Reading...
-module.iam.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.iam.data.aws_region.current: Reading...
+module.vpc.data.aws_region.current: Reading...
+module.vpc.aws_vpc.this: Refreshing state... [id=vpc-f8508f18fb4a3d06a]
+module.kms.aws_kms_key.this: Refreshing state... [id=cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8]
+module.iam.aws_iam_role.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer]
 module.vpc.data.aws_region.current: Read complete after 0s [id=us-east-1]
-module.artifacts_bucket.data.aws_caller_identity.current: Read complete after 1s [id=000000000000]
-module.data_bucket.data.aws_caller_identity.current: Read complete after 1s [id=000000000000]
-module.iam.data.aws_caller_identity.current: Read complete after 1s [id=000000000000]
+module.iam.data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.kms.aws_kms_alias.this: Refreshing state... [id=alias/ai-for-life-local]
+module.iam.data.aws_caller_identity.current: Read complete after 7s [id=000000000000]
+module.iam.aws_iam_role.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader]
+module.data_bucket.data.aws_caller_identity.current: Read complete after 7s [id=000000000000]
+module.data_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.data.aws_caller_identity.current: Read complete after 7s [id=000000000000]
+module.artifacts_bucket.aws_s3_bucket.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.data_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.data_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket_versioning.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.iam.aws_iam_policy.data_uploader: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy]
+module.iam.aws_iam_policy.ml_engineer: Refreshing state... [id=arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy]
+module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.data_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-data-000000000000]
+module.iam.aws_iam_role_policy_attachment.data_uploader: Refreshing state... [id=ai-for-life-local-DataUploader-20261105221530280900000002]
+module.iam.aws_iam_role_policy_attachment.ml_engineer: Refreshing state... [id=ai-for-life-local-MLEngineer-20261105221530278700000001]
+module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Refreshing state... [id=pipeline/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Refreshing state... [id=models/baseline/]
+module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Refreshing state... [id=code/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Refreshing state... [id=models/]
+module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Refreshing state... [id=ai-for-life-local-artifacts-000000000000]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Refreshing state... [id=app-uploads/raw/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Refreshing state... [id=app-uploads/labeled/]
+module.data_bucket.aws_s3_object.prefixes["datasets/"]: Refreshing state... [id=datasets/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Refreshing state... [id=app-uploads/quarantine/]
+module.data_bucket.aws_s3_object.prefixes["processed/"]: Refreshing state... [id=processed/]
+module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-f9d7229e90f1a9b10]
+module.vpc.aws_route_table.private: Refreshing state... [id=rtb-b3fbb74442cc15f71]
+module.vpc.aws_subnet.public: Refreshing state... [id=subnet-9a96a2f177479079f]
+module.vpc.aws_subnet.private: Refreshing state... [id=subnet-6399e1e4e640244b8]
+module.vpc.aws_security_group.sagemaker: Refreshing state... [id=sg-f0f9e65c604842cc1]
+module.vpc.aws_route_table.public: Refreshing state... [id=rtb-af01f9d2a5b739558]
+module.vpc.aws_route_table_association.private: Refreshing state... [id=rtbassoc-8e54f32011753a7a0]
+module.vpc.aws_route_table_association.public: Refreshing state... [id=rtbassoc-b9e77752be2d4ff24]
+
+Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # module.artifacts_bucket.aws_s3_bucket.this has been deleted
+  - resource "aws_s3_bucket" "this" {
+      - arn                         = "arn:aws:s3:::ai-for-life-local-artifacts-000000000000" -> null
+      - id                          = "ai-for-life-local-artifacts-000000000000" -> null
+        tags                        = {
+            "Name" = "ai-for-life-local-artifacts"
+        }
+        # (12 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # module.data_bucket.aws_s3_bucket.this has been deleted
+  - resource "aws_s3_bucket" "this" {
+      - arn                         = "arn:aws:s3:::ai-for-life-local-data-000000000000" -> null
+      - id                          = "ai-for-life-local-data-000000000000" -> null
+        tags                        = {
+            "Name" = "ai-for-life-local-data"
+        }
+        # (12 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # module.iam.aws_iam_policy.data_uploader has been deleted
+  - resource "aws_iam_policy" "data_uploader" {
+      - arn              = "arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy" -> null
+        id               = "arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy"
+        name             = "ai-for-life-local-DataUploaderPolicy"
+        # (7 unchanged attributes hidden)
+    }
+
+  # module.iam.aws_iam_policy.ml_engineer has been deleted
+  - resource "aws_iam_policy" "ml_engineer" {
+      - arn              = "arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy" -> null
+        id               = "arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy"
+        name             = "ai-for-life-local-MLEngineerPolicy"
+        # (7 unchanged attributes hidden)
+    }
+
+  # module.iam.aws_iam_role.data_uploader has been deleted
+  - resource "aws_iam_role" "data_uploader" {
+      - arn                   = "arn:aws:iam::000000000000:role/ai-for-life-local-DataUploader" -> null
+        id                    = "ai-for-life-local-DataUploader"
+      - name                  = "ai-for-life-local-DataUploader" -> null
+        tags                  = {
+            "Name" = "ai-for-life-local-DataUploader"
+        }
+        # (11 unchanged attributes hidden)
+    }
+
+  # module.iam.aws_iam_role.ml_engineer has been deleted
+  - resource "aws_iam_role" "ml_engineer" {
+      - arn                   = "arn:aws:iam::000000000000:role/ai-for-life-local-MLEngineer" -> null
+        id                    = "ai-for-life-local-MLEngineer"
+      - name                  = "ai-for-life-local-MLEngineer" -> null
+        tags                  = {
+            "Name" = "ai-for-life-local-MLEngineer"
+        }
+        # (11 unchanged attributes hidden)
+    }
+
+  # module.kms.aws_kms_alias.this has been deleted
+  - resource "aws_kms_alias" "this" {
+        id             = "alias/ai-for-life-local"
+      - name           = "alias/ai-for-life-local" -> null
+        # (4 unchanged attributes hidden)
+    }
+
+  # module.kms.aws_kms_key.this has been deleted
+  - resource "aws_kms_key" "this" {
+      - arn                                = "arn:aws:kms:us-east-1:000000000000:key/cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8" -> null
+        id                                 = "cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8"
+      - key_id                             = "cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8" -> null
+        tags                               = {
+            "Name" = "ai-for-life-local-kms"
+        }
+        # (13 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_internet_gateway.this has been deleted
+  - resource "aws_internet_gateway" "this" {
+      - id       = "igw-f9d7229e90f1a9b10" -> null
+        tags     = {
+            "Name" = "ai-for-life-local-igw"
+        }
+        # (4 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_route_table.private has been deleted
+  - resource "aws_route_table" "private" {
+      - id               = "rtb-b3fbb74442cc15f71" -> null
+        tags             = {
+            "Name" = "ai-for-life-local-private-rt"
+        }
+        # (6 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_route_table.public has been deleted
+  - resource "aws_route_table" "public" {
+      - id               = "rtb-af01f9d2a5b739558" -> null
+        tags             = {
+            "Name" = "ai-for-life-local-public-rt"
+        }
+        # (6 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_security_group.sagemaker has been deleted
+  - resource "aws_security_group" "sagemaker" {
+      - id                     = "sg-f0f9e65c604842cc1" -> null
+        name                   = "ai-for-life-local-sagemaker-sg"
+        tags                   = {
+            "Name" = "ai-for-life-local-sagemaker-sg"
+        }
+        # (9 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_subnet.private has been deleted
+  - resource "aws_subnet" "private" {
+      - id                                             = "subnet-6399e1e4e640244b8" -> null
+        tags                                           = {
+            "Name" = "ai-for-life-local-private-1"
+        }
+        # (20 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_subnet.public has been deleted
+  - resource "aws_subnet" "public" {
+      - id                                             = "subnet-9a96a2f177479079f" -> null
+        tags                                           = {
+            "Name" = "ai-for-life-local-public-1"
+        }
+        # (20 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_vpc.this has been deleted
+  - resource "aws_vpc" "this" {
+      - id                                   = "vpc-f8508f18fb4a3d06a" -> null
+        tags                                 = {
+            "Name" = "ai-for-life-local-vpc"
+        }
+        # (19 unchanged attributes hidden)
+    }
+
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -839,87 +1031,87 @@ Terraform will perform the following actions:
 Plan: 36 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
-  + artifacts_bucket_name  = (known after apply)
-  + data_bucket_name       = (known after apply)
-  + data_uploader_role_arn = (known after apply)
-  + kms_key_arn            = (known after apply)
-  + ml_engineer_role_arn   = (known after apply)
-  + private_subnet_id      = (known after apply)
-  + vpc_id                 = (known after apply)
-module.kms.aws_kms_key.this: Creating...
+  ~ artifacts_bucket_name  = "ai-for-life-local-artifacts-000000000000" -> (known after apply)
+  ~ data_bucket_name       = "ai-for-life-local-data-000000000000" -> (known after apply)
+  ~ data_uploader_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-DataUploader" -> (known after apply)
+  ~ kms_key_arn            = "arn:aws:kms:us-east-1:000000000000:key/cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8" -> (known after apply)
+  ~ ml_engineer_role_arn   = "arn:aws:iam::000000000000:role/ai-for-life-local-MLEngineer" -> (known after apply)
+  ~ private_subnet_id      = "subnet-6399e1e4e640244b8" -> (known after apply)
+  ~ vpc_id                 = "vpc-f8508f18fb4a3d06a" -> (known after apply)
 module.iam.aws_iam_role.data_uploader: Creating...
 module.vpc.aws_vpc.this: Creating...
 module.iam.aws_iam_role.ml_engineer: Creating...
-module.artifacts_bucket.aws_s3_bucket.this: Creating...
+module.kms.aws_kms_key.this: Creating...
 module.data_bucket.aws_s3_bucket.this: Creating...
-module.iam.aws_iam_role.data_uploader: Creation complete after 2s [id=ai-for-life-local-DataUploader]
-module.iam.aws_iam_role.ml_engineer: Creation complete after 2s [id=ai-for-life-local-MLEngineer]
-module.artifacts_bucket.aws_s3_bucket.this: Creation complete after 3s [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket.this: Creating...
+module.artifacts_bucket.aws_s3_bucket.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
+module.data_bucket.aws_s3_bucket.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
+module.iam.aws_iam_role.ml_engineer: Creation complete after 0s [id=ai-for-life-local-MLEngineer]
+module.iam.aws_iam_role.data_uploader: Creation complete after 0s [id=ai-for-life-local-DataUploader]
 module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Creating...
 module.artifacts_bucket.aws_s3_bucket_versioning.this: Creating...
-module.data_bucket.aws_s3_bucket.this: Creation complete after 3s [id=ai-for-life-local-data-000000000000]
 module.data_bucket.aws_s3_bucket_public_access_block.this: Creating...
 module.data_bucket.aws_s3_bucket_versioning.this: Creating...
 module.artifacts_bucket.aws_s3_bucket_public_access_block.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creating...
 module.data_bucket.aws_s3_bucket_public_access_block.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
 module.data_bucket.aws_s3_bucket_policy.tls_only: Creating...
-module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
+module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creating...
 module.data_bucket.aws_s3_bucket_policy.tls_only: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
+module.artifacts_bucket.aws_s3_bucket_policy.tls_only: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
 module.artifacts_bucket.aws_s3_bucket_versioning.this: Creation complete after 1s [id=ai-for-life-local-artifacts-000000000000]
 module.data_bucket.aws_s3_bucket_versioning.this: Creation complete after 1s [id=ai-for-life-local-data-000000000000]
-module.kms.aws_kms_key.this: Creation complete after 10s [id=cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8]
+module.kms.aws_kms_key.this: Creation complete after 8s [id=fe7b3554-9694-4045-a01c-8b5fecb5a073]
 module.kms.aws_kms_alias.this: Creating...
 module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creating...
 module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creating...
-module.iam.aws_iam_policy.ml_engineer: Creating...
 module.iam.aws_iam_policy.data_uploader: Creating...
+module.iam.aws_iam_policy.ml_engineer: Creating...
 module.data_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creation complete after 0s [id=ai-for-life-local-data-000000000000]
 module.artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this: Creation complete after 0s [id=ai-for-life-local-artifacts-000000000000]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creating...
 module.data_bucket.aws_s3_object.prefixes["processed/"]: Creating...
-module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creating...
+module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creating...
 module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Creating...
 module.data_bucket.aws_s3_object.prefixes["datasets/"]: Creating...
-module.data_bucket.aws_s3_object.prefixes["datasets/"]: Creation complete after 0s [id=datasets/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creation complete after 0s [id=app-uploads/raw/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creating...
+module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creating...
 module.data_bucket.aws_s3_object.prefixes["processed/"]: Creation complete after 0s [id=processed/]
-module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Creating...
-module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creation complete after 0s [id=pipeline/]
-module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creation complete after 0s [id=app-uploads/quarantine/]
 module.data_bucket.aws_s3_object.prefixes["app-uploads/labeled/"]: Creation complete after 0s [id=app-uploads/labeled/]
-module.kms.aws_kms_alias.this: Creation complete after 0s [id=alias/ai-for-life-local]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/raw/"]: Creation complete after 0s [id=app-uploads/raw/]
+module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Creating...
 module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Creating...
+module.artifacts_bucket.aws_s3_object.prefixes["pipeline/"]: Creation complete after 0s [id=pipeline/]
+module.kms.aws_kms_alias.this: Creation complete after 0s [id=alias/ai-for-life-local]
+module.data_bucket.aws_s3_object.prefixes["datasets/"]: Creation complete after 0s [id=datasets/]
+module.data_bucket.aws_s3_object.prefixes["app-uploads/quarantine/"]: Creation complete after 0s [id=app-uploads/quarantine/]
 module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Creating...
 module.artifacts_bucket.aws_s3_object.prefixes["models/baseline/"]: Creation complete after 0s [id=models/baseline/]
 module.artifacts_bucket.aws_s3_object.prefixes["code/"]: Creation complete after 0s [id=code/]
 module.artifacts_bucket.aws_s3_object.prefixes["models/"]: Creation complete after 0s [id=models/]
 module.iam.aws_iam_policy.data_uploader: Creation complete after 0s [id=arn:aws:iam::000000000000:policy/ai-for-life-local-DataUploaderPolicy]
 module.iam.aws_iam_policy.ml_engineer: Creation complete after 0s [id=arn:aws:iam::000000000000:policy/ai-for-life-local-MLEngineerPolicy]
-module.iam.aws_iam_role_policy_attachment.ml_engineer: Creating...
 module.iam.aws_iam_role_policy_attachment.data_uploader: Creating...
-module.iam.aws_iam_role_policy_attachment.data_uploader: Creation complete after 0s [id=ai-for-life-local-DataUploader-20261105221530280900000002]
-module.iam.aws_iam_role_policy_attachment.ml_engineer: Creation complete after 0s [id=ai-for-life-local-MLEngineer-20261105221530278700000001]
+module.iam.aws_iam_role_policy_attachment.ml_engineer: Creating...
+module.iam.aws_iam_role_policy_attachment.data_uploader: Creation complete after 1s [id=ai-for-life-local-DataUploader-20261202051418497100000002]
+module.iam.aws_iam_role_policy_attachment.ml_engineer: Creation complete after 1s [id=ai-for-life-local-MLEngineer-20261202051418496400000001]
 module.vpc.aws_vpc.this: Still creating... [00m10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 13s [id=vpc-f8508f18fb4a3d06a]
+module.vpc.aws_vpc.this: Creation complete after 10s [id=vpc-1208c3b3ebf4c0e02]
 module.vpc.aws_internet_gateway.this: Creating...
-module.vpc.aws_subnet.public: Creating...
 module.vpc.aws_subnet.private: Creating...
 module.vpc.aws_route_table.private: Creating...
 module.vpc.aws_security_group.sagemaker: Creating...
-module.vpc.aws_subnet.private: Creation complete after 0s [id=subnet-6399e1e4e640244b8]
-module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-f9d7229e90f1a9b10]
+module.vpc.aws_subnet.public: Creating...
+module.vpc.aws_subnet.private: Creation complete after 0s [id=subnet-aab847758da6dd32b]
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-9c1c11dbfb9510f1b]
 module.vpc.aws_route_table.public: Creating...
-module.vpc.aws_route_table.private: Creation complete after 1s [id=rtb-b3fbb74442cc15f71]
+module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-4f8b1dc24d81ae9ff]
 module.vpc.aws_route_table_association.private: Creating...
-module.vpc.aws_route_table_association.private: Creation complete after 0s [id=rtbassoc-8e54f32011753a7a0]
-module.vpc.aws_security_group.sagemaker: Creation complete after 1s [id=sg-f0f9e65c604842cc1]
-module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-af01f9d2a5b739558]
+module.vpc.aws_route_table_association.private: Creation complete after 1s [id=rtbassoc-e8057448f4d63766b]
+module.vpc.aws_security_group.sagemaker: Creation complete after 1s [id=sg-3d22d6eba220da2c5]
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-2434af2877e91e864]
 module.vpc.aws_subnet.public: Still creating... [00m10s elapsed]
-module.vpc.aws_subnet.public: Creation complete after 11s [id=subnet-9a96a2f177479079f]
+module.vpc.aws_subnet.public: Creation complete after 10s [id=subnet-5f5f198ada812316d]
 module.vpc.aws_route_table_association.public: Creating...
-module.vpc.aws_route_table_association.public: Creation complete after 0s [id=rtbassoc-b9e77752be2d4ff24]
+module.vpc.aws_route_table_association.public: Creation complete after 1s [id=rtbassoc-9ba36dbc00f8a45bb]
 
 Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
 
@@ -928,10 +1120,10 @@ Outputs:
 artifacts_bucket_name = "ai-for-life-local-artifacts-000000000000"
 data_bucket_name = "ai-for-life-local-data-000000000000"
 data_uploader_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-DataUploader"
-kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/cfc9a2e2-9670-4872-a1bd-27d6f8ed91b8"
+kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/fe7b3554-9694-4045-a01c-8b5fecb5a073"
 ml_engineer_role_arn = "arn:aws:iam::000000000000:role/ai-for-life-local-MLEngineer"
-private_subnet_id = "subnet-6399e1e4e640244b8"
-vpc_id = "vpc-f8508f18fb4a3d06a"
+private_subnet_id = "subnet-aab847758da6dd32b"
+vpc_id = "vpc-1208c3b3ebf4c0e02"
 
 == awslocal sts get-caller-identity ==
 ============================================================================
@@ -973,11 +1165,11 @@ Continuing with 'awslocal'...
 
 Continuing with 'awslocal'...
 
-2026-11-05 15:15:30          0 app-uploads/labeled/
-2026-11-05 15:15:30          0 app-uploads/quarantine/
-2026-11-05 15:15:30          0 app-uploads/raw/
-2026-11-05 15:15:30          0 datasets/
-2026-11-05 15:15:30          0 processed/
+2026-12-01 22:14:18          0 app-uploads/labeled/
+2026-12-01 22:14:18          0 app-uploads/quarantine/
+2026-12-01 22:14:18          0 app-uploads/raw/
+2026-12-01 22:14:18          0 datasets/
+2026-12-01 22:14:18          0 processed/
 
 == awslocal s3 ls s3://ai-for-life-local-artifacts-000000000000/ --recursive  (artifacts_bucket_name) ==
 ============================================================================
@@ -996,10 +1188,10 @@ Continuing with 'awslocal'...
 
 Continuing with 'awslocal'...
 
-2026-11-05 15:15:30          0 code/
-2026-11-05 15:15:30          0 models/
-2026-11-05 15:15:30          0 models/baseline/
-2026-11-05 15:15:30          0 pipeline/
+2026-12-01 22:14:18          0 code/
+2026-12-01 22:14:18          0 models/
+2026-12-01 22:14:18          0 models/baseline/
+2026-12-01 22:14:18          0 pipeline/
 
 == awslocal iam list-roles (ai-for-life*) ==
 ============================================================================
@@ -1019,8 +1211,8 @@ Continuing with 'awslocal'...
 Continuing with 'awslocal'...
 
 [
-    "ai-for-life-local-DataUploader",
-    "ai-for-life-local-MLEngineer"
+    "ai-for-life-local-MLEngineer",
+    "ai-for-life-local-DataUploader"
 ]
 
 == awslocal kms list-aliases ==
@@ -1063,11 +1255,11 @@ Continuing with 'awslocal'...
 
 [
     {
-        "Id": "vpc-e48b79d62c2b98e27",
+        "Id": "vpc-6f967aeab2ade0a24",
         "CIDR": "172.31.0.0/16"
     },
     {
-        "Id": "vpc-f8508f18fb4a3d06a",
+        "Id": "vpc-1208c3b3ebf4c0e02",
         "CIDR": "10.0.0.0/16"
     }
 ]
@@ -1091,42 +1283,42 @@ Continuing with 'awslocal'...
 
 [
     {
-        "Id": "subnet-147a245859127d66b",
+        "Id": "subnet-400b5ea4e7d391ffa",
         "AZ": "us-east-1a",
         "CIDR": "172.31.0.0/20"
     },
     {
-        "Id": "subnet-6399e1e4e640244b8",
+        "Id": "subnet-aab847758da6dd32b",
         "AZ": "us-east-1a",
         "CIDR": "10.0.1.0/24"
     },
     {
-        "Id": "subnet-9a96a2f177479079f",
+        "Id": "subnet-5f5f198ada812316d",
         "AZ": "us-east-1a",
         "CIDR": "10.0.100.0/24"
     },
     {
-        "Id": "subnet-3038a86bb5ca4cce8",
+        "Id": "subnet-a6a61f515f528705b",
         "AZ": "us-east-1b",
         "CIDR": "172.31.16.0/20"
     },
     {
-        "Id": "subnet-0e5fee0b91c0fb130",
+        "Id": "subnet-3c528b04c252628f3",
         "AZ": "us-east-1c",
         "CIDR": "172.31.32.0/20"
     },
     {
-        "Id": "subnet-288c1815f9d905f47",
+        "Id": "subnet-f3d08f196c77f9bdf",
         "AZ": "us-east-1d",
         "CIDR": "172.31.48.0/20"
     },
     {
-        "Id": "subnet-5c97f0cb56d96db2a",
+        "Id": "subnet-1d68d7d02176adebc",
         "AZ": "us-east-1e",
         "CIDR": "172.31.64.0/20"
     },
     {
-        "Id": "subnet-9670669a4e39c6964",
+        "Id": "subnet-5f043cf57e99f38fc",
         "AZ": "us-east-1f",
         "CIDR": "172.31.80.0/20"
     }

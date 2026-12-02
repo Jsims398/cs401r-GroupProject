@@ -6,6 +6,8 @@
 #   make validate         terraform validate every environment (no backend, no AWS calls)
 #   make check-names      fail if a module hardcodes "ai-for-life-<env>" names
 #   make check-secrets    scan git history for committed credentials
+#   make venv             create .venv with test dependencies (services/requirements-dev.txt)
+#   make test             run the Python unit tests (moto, no AWS calls)
 #   make check            all of the above checks
 #
 #   make local-validate   apply environments/local against LocalStack, save evidence to $(LOCAL_OUT)
@@ -18,6 +20,7 @@ ENVS       := $(wildcard $(INFRA_DIR)/environments/*)
 LOCAL_ENV  := $(INFRA_DIR)/environments/local
 LOCAL_OUT  ?= docs/evidence/localstack-output.txt
 PROJECT    := ai-for-life
+VENV_PY    := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,.venv/bin/python)
 
 .PHONY: fmt fmt-check validate check-names check-secrets check \
         local-validate local-destroy local-clean
@@ -47,7 +50,15 @@ check-names:
 check-secrets:
 	@bash scripts/check-secrets.sh
 
-check: fmt-check validate check-names check-secrets
+venv:
+	python -m venv .venv
+	@P=.venv/bin/python; [ -x .venv/Scripts/python.exe ] && P=.venv/Scripts/python.exe; $$P -m pip install -q -r services/requirements-dev.txt
+
+test:
+	@test -x $(VENV_PY) || { echo "Run 'make venv' first"; exit 1; }
+	$(VENV_PY) -m pytest
+
+check: fmt-check validate check-names check-secrets test
 
 local-validate:
 	@docker compose up -d --wait

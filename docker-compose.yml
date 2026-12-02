@@ -7,6 +7,10 @@
 #   s3, iam, sts  — storage + roles
 #   kms           — bucket encryption key
 #   ec2           — VPC, subnets, security groups
+#   lambda, events, logs        — model-release dispatch + ingest functions
+#   dynamodb, secretsmanager    — shadow-trial tables, GitHub token secret
+#   apigateway                  — ingest/label REST API
+# Lambda runs functions in sibling containers, so the Docker socket is mounted.
 # SageMaker is not in LocalStack Community, so environments/local omits the
 # sagemaker, ml_pipeline and model_release modules.
 services:
@@ -15,10 +19,13 @@ services:
     ports:
       - "4566:4566"
     environment:
-      - SERVICES=s3,iam,sts,kms,ec2
+      - SERVICES=s3,iam,sts,kms,ec2,lambda,events,logs,dynamodb,secretsmanager,apigateway
+      # Lets Lambda containers reach a GitHub stub on the host (tests/e2e).
+      - LAMBDA_DOCKER_FLAGS=--add-host=host.docker.internal:host-gateway
       - DEBUG=0
     volumes:
       - "./.localstack:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
       interval: 5s
