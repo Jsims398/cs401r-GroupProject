@@ -1,5 +1,5 @@
 == AI for Life - model-release dispatch e2e (LocalStack) ==
-date: 2026-12-02T05:22:47Z
+date: 2026-12-02T05:23:05Z
 
 == put fake token (literal test-token) into arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi ==
 ============================================================================
