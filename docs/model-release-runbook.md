@@ -51,3 +51,16 @@ When the pipeline registers a model package it must set `CustomerMetadataPropert
 | `metrics` | `{"accuracy":0.91,"macro_f1":0.88}` (JSON string, max 256 chars) |
 
 and `ModelApprovalStatus = PendingManualApproval`. That event triggers the dispatch.
+
+## 6. Ingest + label API (P3)
+
+After the dev apply (step 2):
+
+```bash
+cd infrastructure/environments/dev
+terraform output -raw api_invoke_url      # Settings -> API URL in the app
+terraform output -raw api_key_value       # Settings -> API key (treat as a secret)
+```
+
+Before a real trial, set `trial_n_min`, `trial_n_max`, `trial_p_max` in `terraform.tfvars`
+(defaults 50 / 200 / 0.05) and apply again. Wire contract for labels: `docs/api/label-api.md`.

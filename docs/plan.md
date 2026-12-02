@@ -160,7 +160,7 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 4.6.8 End-to-end dry run with a lung model; save PR screenshot to `docs/evidence/`
 
 ### Phase 5 — Later (not now)
-- [ ] Ingest REST API (API Gateway + Lambda presigned URLs + DynamoDB)
+- [x] Ingest REST API (API Gateway + Lambda presigned URLs + DynamoDB) — built and LocalStack-verified in P3 (`docs/superpowers/plans/2026-12-01-p3-ingest-label-api.md`), plus the clinician label route (`docs/api/label-api.md`); real deploy is a user step
 - [ ] Android app changes **in the group fork**: HTTP client, Room migrations, sex/ageRange/examId/syncStatus columns, WorkManager upload, consent screen
 - [ ] Optional SageMaker serverless inference endpoint
 

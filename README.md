@@ -26,7 +26,7 @@ Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
 | 3 | Port ML code | 🟡 3.1 files copied |
 | 4 | SageMaker training pipeline | — |
 | 4.6 | Automated model-release PRs | 🟡 AWS side done on LocalStack (P2); GitHub workflows in P5 |
-| 5 | Ingest API + app changes (later) | — |
+| 5 | Ingest + label API (P3) | 🟡 built and LocalStack-verified; app label screen in P4 |
 
 ## Repo layout
 
@@ -75,6 +75,7 @@ make test           # Python unit tests (moto, no AWS calls) + terraform validat
 make local-validate   # start LocalStack, apply environments/local, save evidence
 make local-clean      # destroy + stop LocalStack
 make e2e-model-release  # dispatch Lambda on LocalStack -> local GitHub stub
+make e2e-ingest-label   # upload + labels through the LocalStack API until one promote dispatch
 ```
 
 Real-AWS steps (state bucket, first apply, GitHub token) are in

@@ -1,5 +1,5 @@
 == AI for Life - ingest + label e2e (LocalStack) ==
-date: 2026-12-02T05:42:16Z
+date: 2026-12-02T05:42:29Z
 thresholds: n_min=6 n_max=10 p_max=0.05 (environments/local)
 
 == 1. upload a synthetic lung exam ==
@@ -8,13 +8,13 @@ PASS: file POSTed to presigned target
 PASS: POST complete -> 200
 PASS: raw/lung/<exam>/ has the WAV, metadata.json and _complete
 == 2. six labels where only the shadow is right ==
-version pair: baseline-1#e2e-2052a23c
-PASS: POST label -> 200 {'examId': '8f39f695-ecdb-44ab-9901-3dd10b6a2476', 'counted': True, 'decision': 'open'}
-PASS: POST label -> 200 {'examId': 'bd4fb5c3-e810-4871-a589-65597546b6a4', 'counted': True, 'decision': 'open'}
-PASS: POST label -> 200 {'examId': '466832fb-6074-4d77-bd92-b40bd8c1562c', 'counted': True, 'decision': 'open'}
-PASS: POST label -> 200 {'examId': '4d16c1ab-1e88-48b0-b195-d97b8ac4370a', 'counted': True, 'decision': 'open'}
-PASS: POST label -> 200 {'examId': '0842c13a-b8ed-4626-b821-2ddcd5b0344e', 'counted': True, 'decision': 'open'}
-PASS: POST label -> 200 {'examId': '218c79fe-33d6-4b45-a5c3-91c2613488ac', 'counted': True, 'decision': 'promote'}
+version pair: baseline-1#e2e-06cf13e4
+PASS: POST label -> 200 {'examId': '7132974a-25c8-4978-9cc7-de625862d452', 'counted': True, 'decision': 'open'}
+PASS: POST label -> 200 {'examId': 'ffc2c229-7e4a-4f8f-a524-ceba49e6322b', 'counted': True, 'decision': 'open'}
+PASS: POST label -> 200 {'examId': '0523a180-cf61-4abb-8f66-f63fab93d8d2', 'counted': True, 'decision': 'open'}
+PASS: POST label -> 200 {'examId': '9b48b884-c56c-49b3-8e26-d2f5d139f9ae', 'counted': True, 'decision': 'open'}
+PASS: POST label -> 200 {'examId': '029835bf-cfab-4174-a41f-ccf34be14ec4', 'counted': True, 'decision': 'open'}
+PASS: POST label -> 200 {'examId': '64354b56-ffa8-455f-899e-10692b00d270', 'counted': True, 'decision': 'promote'}
 PASS: decisions ['open', 'open', 'open', 'open', 'open', 'promote']
 PASS: one model-promote dispatch
 PASS: payload n=6 only_shadow_right=6 p=0.03125 (got 6, 6, 0.03125)
