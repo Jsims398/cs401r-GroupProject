@@ -25,7 +25,7 @@ Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
 | 2 | Manual data upload scripts | ⏳ next |
 | 3 | Port ML code | 🟡 3.1 files copied |
 | 4 | SageMaker training pipeline | — |
-| 4.6 | Automated model-release PRs | — |
+| 4.6 | Automated model-release PRs | 🟡 AWS side done on LocalStack (P2); GitHub workflows in P5 |
 | 5 | Ingest API + app changes (later) | — |
 
 ## Repo layout
@@ -65,6 +65,8 @@ make fmt-check      # Terraform formatting
 make validate       # terraform validate on every environment
 make check-names    # no hardcoded ai-for-life-<env> names inside modules
 make check-secrets  # scan git history for leaked credentials
+make venv           # once: .venv with boto3, pytest, moto
+make test           # Python unit tests (moto, no AWS calls) + terraform validate
 ```
 
 ### Local (LocalStack)
@@ -72,7 +74,11 @@ make check-secrets  # scan git history for leaked credentials
 ```bash
 make local-validate   # start LocalStack, apply environments/local, save evidence
 make local-clean      # destroy + stop LocalStack
+make e2e-model-release  # dispatch Lambda on LocalStack -> local GitHub stub
 ```
+
+Real-AWS steps (state bucket, first apply, GitHub token) are in
+[docs/model-release-runbook.md](docs/model-release-runbook.md) and are run by a person, never by automation.
 
 ### Real AWS (dev)
 

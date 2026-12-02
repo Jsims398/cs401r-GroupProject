@@ -125,7 +125,7 @@ Conventions carried over from `cs401r-jsims1`:
 - [x] 1.3 Generic `storage` module called twice (data + artifacts): KMS SSE + bucket key, versioning, public access block, TLS-only bucket policy, prefix `for_each`, lifecycle (expire `processed/`, `pipeline/`, `quarantine/`; old versions; aborted multipart)
 - [x] 1.4 `iam` module → **MLEngineer** (SageMaker execution role; SageMakerExecution merged into it) + **DataUploader**; scoped to real bucket/key ARNs; explicit Deny on MLEngineer overwriting `models/baseline/`
 - [x] 1.5 `environments/local` + `environments/dev` (+ `backend.tf.example`, `terraform.tfvars.example`). fmt-check ✅ validate ✅ check-names ✅ `make local-validate` ✅ (36 resources; evidence in `docs/evidence/localstack-output.txt`)
-- [ ] 1.6 First real `terraform apply` in dev (needs `bootstrap-state.sh` + AWS credentials) — costs ≈ $1/month (KMS key) while empty
+- [ ] 1.6 **USER STEP** — first real `terraform apply` in dev (see `docs/model-release-runbook.md`) (needs `bootstrap-state.sh` + AWS credentials) — costs ≈ $1/month (KMS key) while empty
 
 ### Phase 2 — Manual data upload
 - [ ] 2.1 `scripts/upload-datasets.sh` — `aws s3 sync` of the 6 datasets (excludes `hmnist_*.csv`, caches)
@@ -143,7 +143,7 @@ Conventions carried over from `cs401r-jsims1`:
 
 ### Phase 4 — SageMaker training
 - [ ] 4.1 Port `sagemaker` module (domain + user profile)
-- [ ] 4.2 New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
+- [x] 4.2 (module only; schedule + pipeline role come with 4.3) New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
 - [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.m5.large for audio, ml.g4dn.xlarge for images) → Evaluate → Condition → Register → copy ONNX to `models/<modality>/<version>/`
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
@@ -151,12 +151,12 @@ Conventions carried over from `cs401r-jsims1`:
 ### Phase 4.6 — Automated model-release PRs
 - [x] 4.6.1 Group app repo created: `Jsims398/cs401r-android-app`
 - [ ] 4.6.1b Enable GitHub Actions in app repo; add repo URL to this repo's README
-- [ ] 4.6.2 `model_release` module: `aws_iam_openid_connect_provider` (token.actions.githubusercontent.com), role trusted only for `repo:Jsims398/cs401r-android-app:*` (repo name passed as a variable, not hardcoded in the module), read-only on `models/` + `sagemaker:UpdateModelPackage` (approve)
-- [ ] 4.6.3 Dispatch Lambda (`services/model_release/dispatch.py`): on Model Package State Change → `PendingManualApproval`, call GitHub `repository_dispatch` with modality, version, S3 URI, metrics. GitHub token (fine-grained, fork-only, `contents:write` + `pull-requests:write`) stored in Secrets Manager — never in tfvars
-- [ ] 4.6.4 EventBridge rule → dispatch Lambda (filtered to the 4 model package groups)
+- [x] 4.6.2 `model_release` module (LocalStack-verified): `aws_iam_openid_connect_provider` (token.actions.githubusercontent.com), role trusted only for `repo:Jsims398/cs401r-android-app:*` (repo name passed as a variable, not hardcoded in the module), read-only on `models/` + `sagemaker:UpdateModelPackage` (approve)
+- [x] 4.6.3 Dispatch Lambda (`services/model_release/dispatch.py`; reads modality/artifacts_uri/metrics from the package's CustomerMetadataProperties, sends `model-shadow`): on Model Package State Change → `PendingManualApproval`, call GitHub `repository_dispatch` with modality, version, S3 URI, metrics. GitHub token (fine-grained, fork-only, `contents:write` + `pull-requests:write`) stored in Secrets Manager — never in tfvars
+- [x] 4.6.4 EventBridge rule → dispatch Lambda (filtered to the 4 model package groups)
 - [ ] 4.6.5 Workflow in app fork `.github/workflows/model-update.yml`: OIDC → download artifacts → place in `app/src/main/assets/models/<modality>/` → spec diff → open PR with metrics table + label
 - [ ] 4.6.6 Workflow `model-approve.yml`: on PR merge → mark model package `Approved`; on close-unmerged → `Rejected`
-- [ ] 4.6.7 Unit tests for dispatch Lambda (moto + mocked GitHub API) and spec-diff script
+- [x] 4.6.7 (dispatch part; spec-diff script moves to P5) Unit tests for dispatch Lambda (moto + mocked GitHub API) and spec-diff script
 - [ ] 4.6.8 End-to-end dry run with a lung model; save PR screenshot to `docs/evidence/`
 
 ### Phase 5 — Later (not now)
