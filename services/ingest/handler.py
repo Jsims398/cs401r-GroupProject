@@ -3,12 +3,15 @@ import json
 import logging
 import os
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 import boto3
 from botocore.config import Config
 
+from common.github import send_dispatch
+from common.secrets import get_secret_string
 from ingest.errors import BadRequest, LabelConflict, NotFound, TooLarge
+from ingest.labels import LabelSettings, post_label
 from ingest.uploads import complete_upload, create_upload
 from ingest.validation import validate_exam_id, validate_upload_request
 
@@ -22,6 +25,8 @@ class Deps:
     bucket: str
     ddb: Any = None
     settings: Any = None
+    dispatch: Callable = send_dispatch
+    get_token: Callable = get_secret_string
 
 
 def default_deps() -> Deps:
@@ -33,7 +38,12 @@ def default_deps() -> Deps:
         endpoint_url=endpoint,
         config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
     )
-    return Deps(s3=s3, bucket=os.environ["DATA_BUCKET"])
+    return Deps(
+        s3=s3,
+        bucket=os.environ["DATA_BUCKET"],
+        ddb=boto3.resource("dynamodb", region_name=region),
+        settings=LabelSettings.from_env(),
+    )
 
 
 _deps: Deps | None = None
@@ -68,6 +78,8 @@ def _dispatch(route: str, exam_id: str | None, body: dict, deps: Deps) -> dict:
         return create_upload(validate_upload_request(body), deps.s3, deps.bucket)
     if route == "/uploads/{examId}/complete":
         return complete_upload(validate_exam_id(exam_id), deps.s3, deps.bucket)
+    if route == "/exams/{examId}/label":
+        return post_label(exam_id, body, deps)
     raise NotFound("unknown route")
 
 
