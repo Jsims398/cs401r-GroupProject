@@ -248,7 +248,7 @@ Nothing about the upload path needs to be written from scratch. The module inven
 |---|---|---|
 | `storage` | `infrastructure/modules/storage` | The private, versioned, SSE-KMS data bucket; creates `app-uploads/{raw,labeled,quarantine}/` prefixes; TLS-only bucket policy; lifecycle for noncurrent versions + aborted multipart |
 | `kms` | `infrastructure/modules/kms` | CMK used for bucket default encryption and DynamoDB SSE |
-| `ingest_api` | `infrastructure/modules/ingest_api` | The whole API: 2 Lambdas, 2 DynamoDB tables, REST API, routes, deployment/stage, API key, usage plan, IAM |
+| `ingest_api` | `infrastructure/modules/ingest_api` | The whole API: 3 Lambdas, 2 DynamoDB tables, REST API, routes, deployment/stage, API key, usage plan, IAM. Also serves model distribution: `POST /v1/models/{modality}/latest` ([handoff](model-distribution-handoff.md)) |
 | `iam` | `infrastructure/modules/iam` | Human/ML roles (not used by the ingest path) |
 | `model_release` | `infrastructure/modules/model_release` | Supplies the GitHub token secret ARN + OIDC role that the label route and workflows use |
 

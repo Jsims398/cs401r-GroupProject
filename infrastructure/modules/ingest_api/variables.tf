@@ -62,6 +62,27 @@ variable "p_max" {
   default     = 0.05
 }
 
+variable "artifacts_bucket_arn" {
+  description = "ARN of the artifacts bucket holding models/<modality>/<version>/"
+  type        = string
+}
+
+variable "artifacts_bucket_name" {
+  description = "Name of the artifacts bucket"
+  type        = string
+}
+
+variable "presign_expiry_seconds" {
+  description = "Lifetime of the presigned model download URL"
+  type        = number
+  default     = 900
+
+  validation {
+    condition     = var.presign_expiry_seconds >= 60 && var.presign_expiry_seconds <= 3600
+    error_message = "presign_expiry_seconds must be between 60 and 3600"
+  }
+}
+
 variable "throttle_rate_limit" {
   description = "API steady-state requests per second (usage plan)"
   type        = number

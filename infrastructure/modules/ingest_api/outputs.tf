@@ -43,3 +43,13 @@ output "trials_table_name" {
   description = "DynamoDB table of shadow trial tallies"
   value       = aws_dynamodb_table.trials.name
 }
+
+output "model_dist_function_name" {
+  description = "Model distribution Lambda (serves the model manifest)"
+  value       = aws_lambda_function.model_dist.function_name
+}
+
+output "models_latest_path" {
+  description = "Route the app calls: POST {api_invoke_url} + models/{modality}/latest"
+  value       = "models/{modality}/latest"
+}

@@ -68,3 +68,16 @@ def test_github_oidc_trust_limited_to_main_and_pull_requests():
 def test_ingest_role_can_list_raw_uploads_so_missing_keys_are_404():
     text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
     assert '"s3:ListBucket"' in text and '"app-uploads/raw/*"' in text
+
+
+def test_model_dist_role_can_list_models_so_missing_pointers_are_404():
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    # A missing current.json must reach the Lambda as NoSuchKey/404, not as an S3 403.
+    assert "ListModelPrefixSoMissingPointersAre404" in text
+    assert '"s3:prefix" = ["models/*"]' in text
+
+
+def test_model_dist_route_is_wired_to_its_own_lambda():
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    assert "models_latest = aws_lambda_function.model_dist.invoke_arn" in text
+    assert "models_latest = aws_api_gateway_resource.model_latest.id" in text
