@@ -19,7 +19,7 @@ Headers: x-api-key: <key>   Content-Type: application/json
 | `reviewerId` | string | 1–64 chars: letters, digits, space `.` `_` `-` |
 | `labeledAtMs` | integer | epoch milliseconds, > 0 |
 | `modelVersion` | string | `release_version` of the shown model, 1–64 chars `[A-Za-z0-9._-]` |
-| `current` | object | `{ "label": <model label>, "scores": {class: prob} }` — scores optional |
+| `current` | object | `{ "label": <model label>, "scores": {key: prob} }` — scores optional. Score keys are class names for ear/skin and the model's output-head names for heart (`abnormal`, `systolic`, `diastolic`) and lung (`crackle`, `wheeze`). Scores are stored as sent and not validated. |
 | `shadowModelVersion` | string | only when a shadow result exists; same rule as `modelVersion` |
 | `shadow` | object | only when a shadow result exists; same shape as `current` |
 

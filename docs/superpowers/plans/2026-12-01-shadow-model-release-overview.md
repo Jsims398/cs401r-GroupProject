@@ -12,7 +12,7 @@ working, tested software on its own.
 | P3 | Ingest + label API: validation, upload routes, label route, trial tally (DynamoDB), McNemar rule, promote/retire dispatch, trial admin Lambda, `ingest_api` module, LocalStack E2E | platform | LocalStack only | P2 Tasks 1–2 | [Plan written](2026-12-01-p3-ingest-label-api.md) |
 
 > **Rule for every plan:** no `git push`, no `terraform apply`/`destroy` or mutating calls against real AWS. LocalStack, moto and unit tests only; anything needing a real account is a written **USER STEP**.
-| P4 | App clinician mode + "Review exams" entry on Start + Review list + blind label screen + Past Result "Add label" + label upload (spec 5.3 "How clinicians get there") | app | No (MockWebServer) | P1 (DB columns) | To write |
+| P4 | App clinician mode + "Review exams" entry on Start + Review list + blind label screen + Past Result "Add label" + label upload (spec 5.3 "How clinicians get there") | app | No (MockWebServer) | P1 (DB columns) | Built on `feat/shadow-runtime`; device checks pending |
 | P5 | Workflows: shadow PR, promote, retire, approve changes; E2E dry run | app + platform | Yes | P1–P4 | To write |
 
 Order: P1 now. P3's pure logic (scoring, McNemar, tally, validation) can start in parallel
