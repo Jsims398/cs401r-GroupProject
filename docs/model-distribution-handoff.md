@@ -38,7 +38,7 @@ bundled asset, and fall back to the asset whenever anything is wrong.**
 - Lambda `ai-for-life-dev-model-dist` behind `POST /v1/models/{modality}/latest`.
 - Presigned `s3:GetObject` URLs, 15-minute expiry, least-privilege read-only role.
 - `scripts/publish-model.sh` to publish a bundle and to roll back.
-- A sample bundle published for `heart` (see §10).
+- All four models published and verified (see §10).
 
 **Mobile app — you**
 
@@ -74,10 +74,10 @@ curl -s -X POST "${BASE}models/heart/latest" \
 {
   "modality": "heart",
   "version": "2026-12-04",
-  "publishedAt": 1796422923451,
-  "specVersion": "1.0",
-  "sizeBytes": 395,
-  "sha256": "193f31a32b54191dd8103524817aa34eea5ea3b75d3ed0c0363c66cdafaa139e",
+  "publishedAt": 1796425298250,
+  "specVersion": "2.0",
+  "sizeBytes": 377629,
+  "sha256": "0268b6612c03ba161c5b5d19a3d1df5f5eefa9dc09f5d4a930df0d018ddb25a0",
   "url": "https://ai-for-life-dev-artifacts-313859888070.s3.us-east-2.amazonaws.com/models/heart/2026-12-04/heart-2026-12-04.tar.bz2?X-Amz-Algorithm=...",
   "expiresAt": 1796423823920,
   "files": ["heart_sound_cnn.onnx", "heart_sound_cnn_spec.json"]
@@ -218,24 +218,34 @@ once, so a bad model is one pointer-flip from recovery. Cost is a few MB.
 
 ## 10. What is already published for you
 
-A **structural stub** is live for `heart` so you can develop the whole path immediately:
+**All four real models are live**, published 2026-12-04 and verified end to end through
+the public endpoint (manifest → presigned download → sha256 → extract → ONNX load):
 
-```
-s3://ai-for-life-dev-artifacts-313859888070/models/heart/2026-12-04/heart-2026-12-04.tar.bz2
-s3://ai-for-life-dev-artifacts-313859888070/models/heart/2026-12-04/publish.json
-s3://ai-for-life-dev-artifacts-313859888070/models/heart/current.json
-```
+| Modality | Version | Bundle | Files | Size |
+|---|---|---|---|---|
+| heart | `2026-12-04` | `heart-2026-12-04.tar.bz2` | `.onnx`, `_spec.json` | 377,629 B |
+| lung | `2026-12-04` | `lung-2026-12-04.tar.bz2` | `.onnx`, `.onnx.data`, `_spec.json` | 380,611 B |
+| ear | `2026-12-04` | `ear-2026-12-04.tar.bz2` | `.onnx`, `.onnx.data`, `_spec.json` | 4,121,563 B |
+| skin | `2026-12-04` | `skin-2026-12-04.tar.bz2` | `.onnx`, `.onnx.data`, `_spec.json` | 4,124,388 B |
 
-**It is not a real model.** `heart_sound_cnn.onnx` contains the text `STUB BUNDLE`. That is
-intentional and useful:
+The earlier `heart` stub has been removed, so this is a real model set — your download and
+load path can be exercised for genuine, not against placeholder bytes.
 
-- manifest fetch, presign, download, `sha256` check, tar extraction and `files`
-  verification all work end to end against it;
-- the model will fail to *load*, which exercises your bundled-asset fallback — the exact
-  path you want proven before a real model arrives.
+Two things in this model set you should know:
 
-Verified live on 2026-12-04: manifest 200, download 395 bytes, sha256 matched,
-bundle contents matched `files`, `specVersion` matched the spec's `version`.
+- **`heart` has no `.onnx.data`.** Its weights are embedded in the `.onnx` (the supplied
+  sidecar was a stale leftover and is deliberately excluded). So do not assume every
+  modality has a sidecar.
+- **`lung`'s spec lists 4 classes but the graph has 2 outputs.** `onnx.checker` confirms
+  `logit: [batch, 2]` against `classes: [Normal, Crackle, Wheeze, Both]`. The app's
+  `ScoreLabels.LUNG` is `[crackle, wheeze]`, which matches the graph, so the app behaves
+  correctly — but do not derive class names from the lung spec. Use the same source the
+  runtime already uses.
+
+`specVersion` values are `heart 2.0`, `lung 1.0`, `ear 1.0`, `skin 1.0` — identical to the
+specs of the models currently shipped in the APK (the supplied specs differ only by an
+added `release_version` label). That means the current APK passes the compatibility gate
+for all four.
 
 ## 11. Publishing (for reference — not your job)
 
