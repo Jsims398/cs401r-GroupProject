@@ -1,4 +1,5 @@
 """Static checks on Terraform environments: validate (no AWS calls) and required outputs."""
+import os
 import re
 import shutil
 import subprocess
@@ -17,18 +18,28 @@ def declared_outputs(env: str) -> set[str]:
     return set(re.findall(r'^output\s+"([^"]+)"', text, re.M))
 
 
-def terraform(env: str, *args: str) -> subprocess.CompletedProcess:
+def terraform(env: str, *args: str, data_dir: Path | None = None) -> subprocess.CompletedProcess:
+    """Run terraform in an environment, optionally with an isolated TF_DATA_DIR.
+
+    Isolation matters once environments/dev has a real backend.tf: without it, init
+    re-uses the live .terraform directory, tries to reach the S3 backend and fails
+    without credentials. These checks must stay runnable with no AWS access.
+    """
+    env_vars = os.environ.copy()
+    if data_dir is not None:
+        env_vars["TF_DATA_DIR"] = str(data_dir)
     return subprocess.run(
         ["terraform", f"-chdir={ENVS / env}", *args, "-no-color"],
-        capture_output=True, text=True, timeout=600,
+        capture_output=True, text=True, timeout=600, env=env_vars,
     )
 
 
 @pytest.mark.parametrize("env", ["local", "dev"])
-def test_environment_validates(env):
-    init = terraform(env, "init", "-backend=false", "-input=false")
+def test_environment_validates(env, tmp_path):
+    data_dir = tmp_path / f"tfdata-{env}"
+    init = terraform(env, "init", "-backend=false", "-input=false", data_dir=data_dir)
     assert init.returncode == 0, init.stderr
-    result = terraform(env, "validate")
+    result = terraform(env, "validate", data_dir=data_dir)
     assert result.returncode == 0, result.stderr
 
 

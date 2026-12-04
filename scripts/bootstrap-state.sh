@@ -86,12 +86,23 @@ fi
 
 if [ ! -f "${BACKEND_FILE}" ]; then
   echo "[WARN] ${BACKEND_FILE}.example not found — create it (Phase 1.5) and re-run."
-elif grep -q "YOUR_ACCOUNT_ID" "${BACKEND_FILE}"; then
-  echo "[PATCH] Writing account ID into ${BACKEND_FILE}"
-  sed -i.bak "s/YOUR_ACCOUNT_ID/${AWS_ACCOUNT_ID}/g" "${BACKEND_FILE}"
-  rm -f "${BACKEND_FILE}.bak"
 else
-  echo "[SKIP] ${BACKEND_FILE} already patched"
+  if grep -q "YOUR_ACCOUNT_ID" "${BACKEND_FILE}"; then
+    echo "[PATCH] Writing account ID into ${BACKEND_FILE}"
+    sed -i.bak "s/YOUR_ACCOUNT_ID/${AWS_ACCOUNT_ID}/g" "${BACKEND_FILE}"
+    rm -f "${BACKEND_FILE}.bak"
+  else
+    echo "[SKIP] ${BACKEND_FILE} already has an account ID"
+  fi
+
+  # The example hardcodes us-east-1. The state bucket lives in ${AWS_REGION}, so the
+  # backend must point at the same region or `terraform init` cannot find it.
+  CURRENT_BACKEND_REGION=$(sed -n 's/^[[:space:]]*region[[:space:]]*=[[:space:]]*"\([a-z0-9-]*\)".*/\1/p' "${BACKEND_FILE}" | head -1)
+  if [ -n "${CURRENT_BACKEND_REGION}" ] && [ "${CURRENT_BACKEND_REGION}" != "${AWS_REGION}" ]; then
+    echo "[PATCH] backend region ${CURRENT_BACKEND_REGION} -> ${AWS_REGION}"
+    sed -i.bak "s/region[[:space:]]*=[[:space:]]*\"${CURRENT_BACKEND_REGION}\"/region         = \"${AWS_REGION}\"/" "${BACKEND_FILE}"
+    rm -f "${BACKEND_FILE}.bak"
+  fi
 fi
 
 echo ""
