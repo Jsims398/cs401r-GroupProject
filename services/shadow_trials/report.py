@@ -1,5 +1,7 @@
 """Plain-text decision email for a finished shadow trial."""
 
+from shadow_trials.scoring import mcnemar_exact_p
+
 SUBJECT_MAX = 100
 _VERB = {"promote": "ready to promote", "retire": "should retire"}
 
@@ -53,3 +55,33 @@ def _reviewer_rows(by_reviewer: dict) -> list[str]:
 def _command(admin_function: str, action: str, modality: str, version: str) -> str:
     return (f"aws lambda invoke --function-name {admin_function} --cli-binary-format raw-in-base64-out "
             f"--payload '{{\"action\":\"{action}\",\"modality\":\"{modality}\",\"version\":\"{version}\"}}' out.json")
+
+
+def digest_message(rows: list[dict], rule, admin_function: str) -> tuple[str, str] | None:
+    """Daily status of every running (open/decided) trial; None when nothing is running."""
+    running = [r for r in rows if r["status"] in ("open", "decided")]
+    if not running:
+        return None
+    subject = subject_safe(f"[AI for Life] shadow trials daily: {len(running)} running")
+    lines = ["Running shadow trials (n / minimum n, then both right / only current / only shadow / both wrong):", ""]
+    for row in running:
+        lines += _digest_block(row, rule, admin_function)
+    return subject, "\n".join(lines) + "\n"
+
+
+def _digest_block(row: dict, rule, admin_function: str) -> list[str]:
+    c = {k: int(row.get(k, 0)) for k in ("both_right", "only_current_right", "only_shadow_right", "both_wrong")}
+    n = sum(c.values())
+    p = mcnemar_exact_p(c["only_current_right"], c["only_shadow_right"])
+    shadow = row["pair"].split("#", 1)[1]
+    lines = [
+        f"{row['modality']}: {row['pair']} ({row['status']})",
+        f"  n: {n}/{rule.n_min}",
+        f"  confirmed: {c['both_right']} / {c['only_current_right']} / {c['only_shadow_right']} / {c['both_wrong']}",
+        f"  McNemar exact test: p = {p:.4f}",
+    ]
+    if row["status"] == "decided":
+        lines += ["  decision email sent; nothing changes until a person runs one of these:",
+                  f"  promote: {_command(admin_function, 'promote', row['modality'], shadow)}",
+                  f"  retire: {_command(admin_function, 'retire', row['modality'], shadow)}"]
+    return lines + [""]
