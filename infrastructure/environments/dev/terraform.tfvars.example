@@ -13,3 +13,7 @@ enable_lifecycle_rules             = true
 force_destroy_buckets              = false
 processed_expiration_days          = 30
 noncurrent_version_expiration_days = 30
+github_repo                        = "Jsims398/cs401r-android-app"
+trial_n_min                        = 50
+trial_n_max                        = 200
+trial_p_max                        = 0.05

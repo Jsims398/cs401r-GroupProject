@@ -1,0 +1,93 @@
+variable "project" {
+  description = "Project name, used as the first element of every resource name"
+  type        = string
+}
+
+variable "environment" {
+  description = "Deployment environment (local, dev, prod)"
+  type        = string
+}
+
+variable "data_bucket_arn" {
+  description = "ARN of the data bucket (app-uploads/raw and app-uploads/labeled)"
+  type        = string
+}
+
+variable "data_bucket_name" {
+  description = "Name of the data bucket"
+  type        = string
+}
+
+variable "kms_key_arn" {
+  description = "KMS key encrypting the data bucket and the DynamoDB tables"
+  type        = string
+}
+
+variable "services_source_dir" {
+  description = "Path to the services/ folder; zipped as the Lambda code root"
+  type        = string
+}
+
+variable "github_repo" {
+  description = "App repository that receives model-promote / model-retire dispatches, as owner/name"
+  type        = string
+}
+
+variable "github_token_secret_arn" {
+  description = "Secrets Manager secret holding the GitHub token (from modules/model_release)"
+  type        = string
+}
+
+variable "github_api_url" {
+  description = "GitHub API base URL (a local stub on LocalStack)"
+  type        = string
+  default     = "https://api.github.com"
+}
+
+variable "n_min" {
+  description = "Labels a trial needs before it can be decided"
+  type        = number
+  default     = 50
+}
+
+variable "n_max" {
+  description = "Labels after which a trial without a significant win is retired"
+  type        = number
+  default     = 200
+}
+
+variable "p_max" {
+  description = "McNemar p-value below which the shadow is promoted"
+  type        = number
+  default     = 0.05
+}
+
+variable "throttle_rate_limit" {
+  description = "API steady-state requests per second (usage plan)"
+  type        = number
+  default     = 5
+}
+
+variable "throttle_burst_limit" {
+  description = "API burst requests (usage plan)"
+  type        = number
+  default     = 10
+}
+
+variable "s3_endpoint_url" {
+  description = "S3 endpoint the ingest Lambda signs uploads for; empty means the regional AWS endpoint"
+  type        = string
+  default     = ""
+}
+
+variable "enable_pitr" {
+  description = "Point-in-time recovery on the DynamoDB tables"
+  type        = bool
+  default     = true
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention for the Lambdas"
+  type        = number
+  default     = 14
+}

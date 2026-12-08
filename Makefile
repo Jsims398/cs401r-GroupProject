@@ -6,10 +6,14 @@
 #   make validate         terraform validate every environment (no backend, no AWS calls)
 #   make check-names      fail if a module hardcodes "ai-for-life-<env>" names
 #   make check-secrets    scan git history for committed credentials
+#   make venv             create .venv with test dependencies (services/requirements-dev.txt)
+#   make test             run the Python unit tests (moto, no AWS calls)
 #   make check            all of the above checks
 #
 #   make local-validate   apply environments/local against LocalStack, save evidence to $(LOCAL_OUT)
 #   make local-destroy    tear the LocalStack stack down
+#   make e2e-model-release  invoke the dispatch Lambda on LocalStack against a GitHub stub
+#   make e2e-ingest-label   upload + label flow through the LocalStack API until a promote dispatch
 #   make local-clean      also stop LocalStack and drop local state
 
 INFRA_DIR  ?= infrastructure
@@ -18,9 +22,10 @@ ENVS       := $(wildcard $(INFRA_DIR)/environments/*)
 LOCAL_ENV  := $(INFRA_DIR)/environments/local
 LOCAL_OUT  ?= docs/evidence/localstack-output.txt
 PROJECT    := ai-for-life
+VENV_PY    := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,.venv/bin/python)
 
 .PHONY: fmt fmt-check validate check-names check-secrets check \
-        local-validate local-destroy local-clean
+        local-validate local-destroy local-clean e2e-model-release e2e-ingest-label
 
 fmt:
 	terraform fmt -recursive $(INFRA_DIR)
@@ -47,7 +52,15 @@ check-names:
 check-secrets:
 	@bash scripts/check-secrets.sh
 
-check: fmt-check validate check-names check-secrets
+venv:
+	python -m venv .venv
+	@P=.venv/bin/python; [ -x .venv/Scripts/python.exe ] && P=.venv/Scripts/python.exe; $$P -m pip install -q -r services/requirements-dev.txt
+
+test:
+	@test -x $(VENV_PY) || { echo "Run 'make venv' first"; exit 1; }
+	$(VENV_PY) -m pytest
+
+check: fmt-check validate check-names check-secrets test
 
 local-validate:
 	@docker compose up -d --wait
@@ -93,3 +106,9 @@ local-destroy:
 local-clean: local-destroy
 	docker compose down
 	rm -rf $(LOCAL_ENV)/.terraform $(LOCAL_ENV)/terraform.tfstate* .localstack
+
+e2e-model-release:
+	@bash scripts/e2e-model-release.sh
+
+e2e-ingest-label:
+	@bash scripts/e2e-ingest-label.sh

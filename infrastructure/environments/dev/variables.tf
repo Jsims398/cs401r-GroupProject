@@ -69,3 +69,27 @@ variable "noncurrent_version_expiration_days" {
   type        = number
   default     = 30
 }
+
+variable "github_repo" {
+  description = "App repository that receives model-release dispatches, as owner/name"
+  type        = string
+  default     = "Jsims398/cs401r-android-app"
+}
+
+variable "trial_n_min" {
+  description = "Labels a shadow trial needs before it can be decided"
+  type        = number
+  default     = 50
+}
+
+variable "trial_n_max" {
+  description = "Labels after which a trial without a significant win is retired"
+  type        = number
+  default     = 200
+}
+
+variable "trial_p_max" {
+  description = "McNemar p-value below which the shadow model is promoted"
+  type        = number
+  default     = 0.05
+}

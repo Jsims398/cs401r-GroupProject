@@ -1,0 +1,64 @@
+== AI for Life - model-release dispatch e2e (LocalStack) ==
+date: 2026-12-02T05:53:37Z
+
+== put fake token (literal test-token) into arn:aws:secretsmanager:us-east-1:000000000000:secret:ai-for-life-local-github-dispatch-token-xliJWi ==
+============================================================================
+  WARNING: 'awslocal' is deprecated. Use 'lstk aws' instead.
+============================================================================
+
+  'awslocal' no longer receives updates.
+
+  Get started with 'lstk', the new LocalStack CLI:
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/
+
+  Switch your scripts and CI workflows to 'lstk aws':
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/migration/#infrastructure-as-code
+
+============================================================================
+
+Continuing with 'awslocal'...
+
+done
+
+== events test-event-pattern (rule pattern vs fixture) ==
+============================================================================
+  WARNING: 'awslocal' is deprecated. Use 'lstk aws' instead.
+============================================================================
+
+  'awslocal' no longer receives updates.
+
+  Get started with 'lstk', the new LocalStack CLI:
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/
+
+  Switch your scripts and CI workflows to 'lstk aws':
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/migration/#infrastructure-as-code
+
+============================================================================
+
+Continuing with 'awslocal'...
+
+match: True
+
+== lambda invoke ai-for-life-local-model-release-dispatch with fixture ==
+============================================================================
+  WARNING: 'awslocal' is deprecated. Use 'lstk aws' instead.
+============================================================================
+
+  'awslocal' no longer receives updates.
+
+  Get started with 'lstk', the new LocalStack CLI:
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/
+
+  Switch your scripts and CI workflows to 'lstk aws':
+  https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/migration/#infrastructure-as-code
+
+============================================================================
+
+Continuing with 'awslocal'...
+
+200
+{"dispatched": true, "reason": "model-shadow sent"}
+
+== GitHub stub received ==
+{"path": "/repos/Jsims398/cs401r-android-app/dispatches", "auth_scheme": "Bearer", "auth_is_test_token": true, "body": {"event_type": "model-shadow", "client_payload": {"modality": "lung", "version": "7", "package_arn": "arn:aws:sagemaker:us-east-1:000000000000:model-package/ai-for-life-local-lung/7", "artifacts_uri": "s3://ai-for-life-local-artifacts/models/lung/7/", "metrics": {"accuracy": 0.91}}}}
+PASS: one model-shadow dispatch with the expected payload
