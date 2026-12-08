@@ -6,7 +6,7 @@ Tables (names come from settings):
   trials    PK modality, SK pair ("<current>#<shadow>"). Four outcome counters + status.
 
 Only rows with status "open" count new labels. A decision moves open -> decided exactly once
-(conditional update); reopen() undoes it when the GitHub dispatch fails.
+(conditional update); reopen() undoes it when the SNS alert fails.
 """
 import time
 
@@ -113,7 +113,7 @@ def try_decide(ddb, trials_table: str, outcomes_table: str, modality: str, pair:
 
 
 def mark_dispatched(ddb, trials_table: str, modality: str, pair: str, now_s: int | None = None) -> None:
-    """Records that GitHub accepted the decision dispatch (stops stale re-sends)."""
+    """Records that SNS accepted the decision alert (stops stale re-sends)."""
     ddb.Table(trials_table).update_item(
         Key={"modality": modality, "pair": pair},
         UpdateExpression="SET dispatchedAt = :now",
@@ -122,7 +122,7 @@ def mark_dispatched(ddb, trials_table: str, modality: str, pair: str, now_s: int
 
 
 def reopen(ddb, trials_table: str, modality: str, pair: str) -> None:
-    """decided -> open, so the next label retries a dispatch that failed."""
+    """decided -> open, so the next label retries an alert that failed."""
     try:
         ddb.Table(trials_table).update_item(
             Key={"modality": modality, "pair": pair},

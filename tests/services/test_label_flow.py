@@ -155,7 +155,9 @@ def test_six_shadow_wins_email_promote_once(env):
     assert "only shadow right: 6" in message and "n: 6" in message and "p = 0.0312" in message
     assert '"action":"promote","modality":"ear","version":"local-test"' in message
     assert "--function-name model-admin-fn" in message
-    assert "jd" in message and "ak" in message and "confirmed" in message and "review" in message
+    assert "finished its trial against baseline-1" in message and "ear shadow model local-test" in message
+    assert "  confirmed: 0 / 0 / 1 / 0" in message and "  review: 0 / 0 / 5 / 0" in message
+    assert "  jd: 3 / 0 / 3" in message and "  ak: 3 / 0 / 3" in message
     assert env.trial()["status"] == "decided"
 
 
@@ -164,8 +166,14 @@ def test_ten_labels_no_win_email_retire(env):
         truth = "AOM" if i < 5 else "COM"  # 5 shadow-right, 5 current-right
         body = env.post(exam(), truthLabel=truth)[1]
     assert body["decision"] == "retire"
-    (_, subject, _), = env.sent
-    assert "should retire" in subject
+    (_, subject, message), = env.sent
+    assert subject == "[AI for Life] ear shadow local-test: should retire"
+    assert "finished its trial against baseline-1" in message
+    assert "n: 10" in message and "only current right: 5" in message and "only shadow right: 5" in message
+    assert "p = 1.0000" in message
+    assert "  confirmed: 0 / 0 / 0 / 0" in message and "  review: 0 / 5 / 5 / 0" in message
+    assert "  jd: 10 / 5 / 5" in message
+    assert '"action":"retire","modality":"ear","version":"local-test"' in message
 
 
 def test_decided_row_stores_but_not_counted(env):
