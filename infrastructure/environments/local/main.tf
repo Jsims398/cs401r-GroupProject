@@ -86,6 +86,8 @@ module "ingest_api" {
   environment             = var.environment
   data_bucket_arn         = module.data_bucket.bucket_arn
   data_bucket_name        = module.data_bucket.bucket_name
+  artifacts_bucket_arn    = module.artifacts_bucket.bucket_arn
+  artifacts_bucket_name   = module.artifacts_bucket.bucket_name
   kms_key_arn             = module.kms.key_arn
   services_source_dir     = "${path.root}/../../../services"
   github_repo             = var.github_repo

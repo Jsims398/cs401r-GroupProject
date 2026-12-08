@@ -9,6 +9,7 @@ locals {
   prefix   = "${var.project}-${var.environment}"
   ingest   = "${local.prefix}-ingest"
   admin    = "${local.prefix}-trial-admin"
+  dist     = "${local.prefix}-model-dist"
   outcomes = "${local.prefix}-label-outcomes"
   trials   = "${local.prefix}-shadow-trials"
 }
@@ -257,6 +258,80 @@ resource "aws_lambda_function" "admin" {
   depends_on = [aws_cloudwatch_log_group.admin, aws_iam_role_policy.admin]
 }
 
+# ── Model distribution Lambda (GET a model manifest for the app) ────────────
+
+resource "aws_cloudwatch_log_group" "model_dist" {
+  name              = "/aws/lambda/${local.dist}"
+  retention_in_days = var.log_retention_days
+}
+
+resource "aws_iam_role" "model_dist" {
+  name               = "${local.prefix}-ModelDistribution"
+  assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+}
+
+resource "aws_iam_role_policy" "model_dist" {
+  name = "model-distribution"
+  role = aws_iam_role.model_dist.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.model_dist.arn}:*"
+      },
+      {
+        # Read-only, and only the models/ prefix: this role can never touch uploaded exams.
+        Sid      = "ReadModelBundles"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${var.artifacts_bucket_arn}/models/*"
+      },
+      {
+        # Same trap as the ingest role: without ListBucket, S3 answers a missing
+        # current.json with 403 instead of 404, so an unpublished modality would look
+        # like a server fault rather than the "nothing published yet" case the app expects.
+        Sid       = "ListModelPrefixSoMissingPointersAre404"
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = var.artifacts_bucket_arn
+        Condition = { StringLike = { "s3:prefix" = ["models/*"] } }
+      },
+      {
+        # Presigning a GET delegates the signer's permission, including KMS decrypt.
+        Sid      = "DecryptModelBundles"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = var.kms_key_arn
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "model_dist" {
+  function_name    = local.dist
+  description      = "Model distribution: current bundle manifest + presigned GET"
+  role             = aws_iam_role.model_dist.arn
+  runtime          = "python3.12"
+  handler          = "model_dist.handler.handler"
+  filename         = data.archive_file.services.output_path
+  source_code_hash = data.archive_file.services.output_base64sha256
+  timeout          = 10
+  memory_size      = 128
+
+  environment {
+    variables = {
+      ARTIFACTS_BUCKET = var.artifacts_bucket_name
+      PRESIGN_EXPIRY_S = tostring(var.presign_expiry_seconds)
+      S3_ENDPOINT_URL  = var.s3_endpoint_url
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.model_dist, aws_iam_role_policy.model_dist]
+}
+
 # ── REST API ─────────────────────────────────────────────────────────────────
 
 resource "aws_api_gateway_rest_api" "this" {
@@ -304,11 +379,37 @@ resource "aws_api_gateway_resource" "label" {
   path_part   = "label"
 }
 
+resource "aws_api_gateway_resource" "models" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_rest_api.this.root_resource_id
+  path_part   = "models"
+}
+
+resource "aws_api_gateway_resource" "model_modality" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_resource.models.id
+  path_part   = "{modality}"
+}
+
+resource "aws_api_gateway_resource" "model_latest" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_resource.model_modality.id
+  path_part   = "latest"
+}
+
 locals {
+  # Route name => resource, and route name => the Lambda that serves it.
   routes = {
-    uploads  = aws_api_gateway_resource.uploads.id
-    complete = aws_api_gateway_resource.complete.id
-    label    = aws_api_gateway_resource.label.id
+    uploads       = aws_api_gateway_resource.uploads.id
+    complete      = aws_api_gateway_resource.complete.id
+    label         = aws_api_gateway_resource.label.id
+    models_latest = aws_api_gateway_resource.model_latest.id
+  }
+  route_targets = {
+    uploads       = aws_lambda_function.ingest.invoke_arn
+    complete      = aws_lambda_function.ingest.invoke_arn
+    label         = aws_lambda_function.ingest.invoke_arn
+    models_latest = aws_lambda_function.model_dist.invoke_arn
   }
 }
 
@@ -328,13 +429,21 @@ resource "aws_api_gateway_integration" "post" {
   http_method             = aws_api_gateway_method.post[each.key].http_method
   type                    = "AWS_PROXY"
   integration_http_method = "POST"
-  uri                     = aws_lambda_function.ingest.invoke_arn
+  uri                     = local.route_targets[each.key]
 }
 
 resource "aws_lambda_permission" "api" {
   statement_id  = "AllowApiGateway"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.ingest.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/POST/*"
+}
+
+resource "aws_lambda_permission" "api_model_dist" {
+  statement_id  = "AllowApiGateway"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.model_dist.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/POST/*"
 }

@@ -8,6 +8,8 @@ model-training platform behind the DxAI screening app (heart, lung, ear, skin).
 - **Release:** a model that beats the current one opens a PR in the app repo; merging approves it.
 
 Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
+Ingest API — how the phone uploads to AWS, deploy steps and recommended hardening:
+**[docs/ingest-aws-setup.md](docs/ingest-aws-setup.md)**.
 
 ## Related repositories
 

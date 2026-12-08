@@ -99,6 +99,16 @@ output "outcomes_table_name" {
   value       = module.ingest_api.outcomes_table_name
 }
 
+output "model_dist_function_name" {
+  description = "Model distribution Lambda serving the manifest"
+  value       = module.ingest_api.model_dist_function_name
+}
+
+output "models_latest_url" {
+  description = "Endpoint the app POSTs to for the current model (replace {modality})"
+  value       = "${module.ingest_api.api_invoke_url}${module.ingest_api.models_latest_path}"
+}
+
 output "trials_table_name" {
   description = "DynamoDB shadow trial tallies table"
   value       = module.ingest_api.trials_table_name
