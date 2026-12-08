@@ -135,7 +135,7 @@ Conventions carried over from `cs401r-jsims1`:
   - [x] 2.1c Stage all sources locally (2026-12-04: all 6 required sources; Yaseen optional and not fetched)
   - [x] 2.1d Upload to S3 — all 6 sources, manifests verified (2026-12-04)
 - [x] 2.2 `scripts/register-baseline.py` — done 2026-12-07: `ai-for-life-dev-{heart,lung,ear,skin}` version 1, Approved. Registers the app's live `baseline-1` model per modality as an Approved package (the first champion; architecture.md §6.4, §14). Replaces the dropped `seed-baseline-models.sh`
-- [ ] 2.3 `ml/processing/snapshot_feedback.py`: confirmed `label.json` cases → `datasets/<modality>/app_feedback/<date>/` (architecture.md §4.6)
+- [x] 2.3 Labelled-exam snapshots: `services/retrain/feedback.py`, run by the retrain trigger (4.7) → `datasets/<modality>/app_feedback/<ts>/` (architecture.md §4.6)
 - [ ] 2.4 `scripts/upload-app-export.sh` — unzip app export, validate `metadata.json`, upload to `app-uploads/raw/<modality>/<examId>/`
 - [ ] 2.5 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
 
@@ -153,6 +153,12 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate → Condition → Register (PendingManualApproval; publishing happens on approval, architecture.md §6.6)
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
+- [ ] 4.7 Automatic retraining (architecture.md §15, [retrain-runbook.md](retrain-runbook.md))
+  - [x] 4.7.1 Trigger Lambda: hourly, ≥ 20 new labels per modality → snapshot → start pipeline; waits while a candidate is in review or a pipeline runs (2026-12-08, deployed)
+  - [x] 4.7.2 Publish Lambda: `Approved` pipeline package → `models/<modality>/<version>/` + `current.json` (2026-12-08, deployed, verified on real events)
+  - [x] 4.7.3 SNS alerts topic + pipeline-failure rule (2026-12-08, deployed; subscribers still to add)
+  - [ ] 4.7.4 Pipeline accepts `FeedbackSnapshotUri` and registers with `source=pipeline`, `modality`, `artifacts_uri` (part of 4.3)
+  - [ ] 4.7.5 Move `environments/dev-retrain` into `dev` once the model-distribution branch is merged
 
 ### Phase 4.6 — Automated model-release PRs
 - [x] 4.6.1 Group app repo created: `Jsims398/cs401r-android-app`

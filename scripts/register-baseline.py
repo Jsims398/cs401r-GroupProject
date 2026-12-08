@@ -173,6 +173,8 @@ def register(modality: str, args, s3, sm, bucket: str, caller: str, git_sha: str
     # 4. The model package request.
     props = {
         "release_version": args.release_version,
+        "modality": modality,
+        "stage": "current",  # shadow-release design: stage = shadow | current | retired
         "source": "app",
         "source_bundle": f"s3://{bucket}/{bundle_key}",
         "source_bundle_sha256": pointer["sha256"],

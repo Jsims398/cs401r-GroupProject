@@ -7,7 +7,7 @@ model-training platform behind the DxAI screening app (heart, lung, ear, skin).
 - **Training:** SageMaker Pipelines retrain the four DxAI PyTorch models and export ONNX.
 - **Release:** a model that beats the current one opens a PR in the app repo; merging approves it.
 
-Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**. Data + SageMaker training design: **[docs/architecture.md](docs/architecture.md)**.
+Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**. Data + SageMaker training design: **[docs/architecture.md](docs/architecture.md)**. Automatic retraining: **[docs/retrain-runbook.md](docs/retrain-runbook.md)**.
 
 ## Related repositories
 

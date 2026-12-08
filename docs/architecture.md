@@ -63,9 +63,9 @@ Quotas can be raised through Service Quotas if we need CPU training later, but n
    (developer credentials)            baseline-1/model.tar.gz → model package, status Approved (= champion)
 
  App (phone) ──► app-uploads/raw/<modality>/<examId>/  {image|audio, metadata.json, _complete}
- Clinician review ──────────────────► …/<examId>/label.json   (truthLabel, truthSource, current + shadow)
- pipeline.py snapshot-feedback ─────► Processing job (inside AWS) → datasets/<modality>/app_feedback/
-   --modality ear                       <snapshot-date>/  + _manifest.json   (confirmed cases only, §4.6)
+ Clinician label ───► app-uploads/labeled/<modality>/<examId>/label.json  (truthLabel, truthSource, current + shadow)
+ retrain-trigger Lambda (hourly, §15): ≥ 20 new labels → datasets/<modality>/app_feedback/<ts>/ + _manifest.json
+                                       → starts pipeline ai-for-life-dev-<modality> with FeedbackSnapshotUri
 
  python -m ml.pipeline.pipeline run    --modality lung    (upsert at the current commit, then start)
  python -m ml.pipeline.pipeline upsert --modality lung    (define/update only)
@@ -113,7 +113,7 @@ Everything under `processed/` and `pipeline/` expires after 30 days and must be 
 |---|---|---|---|
 | data `datasets/<modality>/<source>/` | `upload-datasets.sh` | forever, versioned | raw datasets + `_manifest.json` |
 | data `app-uploads/raw/<modality>/<examId>/` | the app; `label.json` by the review tool | owned by the app team | one case: input file, `metadata.json`, `_complete`, `label.json` |
-| data `datasets/<modality>/app_feedback/<snapshot>/` | `snapshot-feedback` job | forever, versioned | confirmed reviewed cases + `_manifest.json` (§4.6) |
+| data `datasets/<modality>/app_feedback/<snapshot>/` | retrain-trigger Lambda (§15) | forever, versioned | labelled exams + `labels.csv` + `_manifest.json` (§4.6) |
 | artifacts `models/baseline/<modality>/baseline-1/` | `register-baseline.py` (once) | forever | the app's shipped model as `model.tar.gz`, what the baseline-1 package points to |
 | artifacts `models/<modality>/<version>/`, `models/<modality>/current.json` | the release flow (§6.6), not this pipeline | forever | bundles the app downloads, and the live pointer |
 | data `processed/<modality>/<exec>/` | Prepare | 30 days | spectrogram arrays, image manifests, `splits.json`, `data_card.json` |
@@ -273,8 +273,9 @@ credentials. The snapshot job (§4.6) runs as `MLEngineer` and needs read access
 
 ### 4.6 Reviewed app cases (`label.json`)
 
-When a clinician reviews a case in the app, the review tool writes
-`app-uploads/raw/<modality>/<examId>/label.json` next to the input file:
+When a clinician labels an exam in the app, the label route (`services/ingest/labels.py`) writes
+`app-uploads/labeled/<modality>/<examId>/label.json`. The exam itself stays in
+`app-uploads/raw/<modality>/<examId>/` (input file(s), `metadata.json`, `_complete`):
 
 ```json
 {
@@ -285,30 +286,40 @@ When a clinician reviews a case in the app, the review tool writes
 }
 ```
 
-`modelVersion` and `shadowModelVersion` are the `release_version` field of the model's spec JSON. That
-field is what ties a reviewed case back to a model, so every model this pipeline trains gets a unique
-`release_version` (§6.3) that Register records on the package.
+`modelVersion` and `shadowModelVersion` are the `release_version` field of the model's spec JSON
+(`baseline-1` for today's models, the model package version for pipeline models, §6.3). That field ties
+a labelled exam back to a model.
 
-**Snapshot.** `pipeline.py snapshot-feedback --modality <m>` runs a small Processing job
-(`ml.t3.medium`, inside AWS, so patient data never reaches a laptop). It:
+Labels (from `services/shadow_trials/labels.py`): heart `normal` / `refer`; lung `normal` / `crackle` /
+`wheeze` / `both`; ear and skin the spec classes plus `not_listed`. `truthSource` is `confirmed` (a
+diagnosis from follow-up) or `review` (the clinician's blind review); a `review` label can later be
+upgraded to `confirmed` in place.
 
-1. lists `app-uploads/raw/<modality>/`, and keeps a case only if it has `_complete` and `label.json`,
-   `truthSource` is `confirmed`, and `truthLabel` is one of the spec's classes (D2). Everything else is
-   counted by reason (unreviewed, not confirmed, unknown label) in the snapshot's `_source.json`;
-2. copies the kept cases to `datasets/<modality>/app_feedback/<YYYY-MM-DD>/<examId>/`, unchanged;
-3. writes `labels.csv` (examId, file, truthLabel, labeledAt, the recorded current and shadow
-   predictions with their versions) and `_manifest.json` last, with the same code as
-   `upload-datasets.sh` (§4.2).
+**Snapshot** (`services/retrain/feedback.py`, run by the retrain-trigger Lambda, §15, inside AWS so
+patient data never reaches a laptop). It:
 
-Each snapshot is a new, immutable dataset version, like any other source. A case that is re-reviewed
-later shows up with its new label in the next snapshot; old snapshots never change.
+1. keeps an exam only if it has `label.json`, `_complete` and an input file, `truthSource` is one of
+   `COUNT_SOURCES` (default `confirmed` and `review`, the same weighting as the shadow trials), and
+   `truthLabel` is a real class (not `not_listed`). Everything else is counted by reason in `_source.json`;
+2. copies every kept exam to `datasets/<modality>/app_feedback/<YYYYMMDDTHHMMSSZ>/<examId>/`, unchanged,
+   with its `label.json`;
+3. writes `labels.csv` (exam, split, label, source, reviewer, time, input files, the recorded current and
+   shadow predictions with their versions), `_source.json`, and `_manifest.json` last, with the same hash
+   rule as `upload-datasets.sh` (§4.2; a unit test checks they agree).
 
-**How it is used, in two stages:**
+Each snapshot is a full, immutable copy of all usable labelled exams at that moment: a new dataset
+version like any other source. A relabelled exam shows its new label in the next snapshot; old ones
+never change. When a training run is started on a snapshot, `<name>.started.json` is written next to
+it; exams in the newest started snapshot no longer count as new.
 
-| Stage | When | Use |
-|---|---|---|
-| A, field test (now) | Any number of confirmed cases | Evaluate scores the candidate and the champion on the newest snapshot and reports it separately from the public test set (§6.4). Not part of the gate while it is small. It is also the only measurement on real app inputs, which public datasets cannot give |
-| B, training data | At least Q15's number of confirmed cases for the modality | Snapshots are split **once** by group (patient if Q11 adds one, otherwise examId) into a training part and a held-out field-test part; `splits.json` records it, so a case is never in both. The field test then joins the gate as a guardrail |
+**Split.** 1 exam in 5, chosen by a hash of the exam ID, is a **field-test** exam and never trained on;
+the rest are training data (`split` column). The hash makes the choice the same in every snapshot, so
+an exam never moves from test to train. Split by exam, not patient: the app has no patient ID (Q11).
+
+| Part | Use |
+|---|---|
+| `train` (4 in 5) | Added to the public training data |
+| `field_test` (1 in 5) | Evaluate scores the candidate and the champion on it and reports it separately (§6.4). It joins the gate as a guardrail once it has at least Q15's number of exams |
 
 Not the same as the monitoring Celeste needs: promotion and monitoring read `label.json` directly
 (live vs shadow agreement with confirmed labels, per model version). The snapshot is for reproducible
@@ -339,8 +350,7 @@ ml/training/train_<modality>.py  (argparse hyperparameters, reads SM_CHANNEL_*, 
 ml/training/common.py         shared: seeding, device, logging metrics in a fixed format, export
 ml/evaluation/evaluate.py     --modality …  candidate vs champion → evaluation.json (incl. gate decision)
 ml/evaluation/gate.py         the gate rule (§6.5) as one pure, unit-tested function
-ml/processing/snapshot_feedback.py  --modality …  reviewed app cases → app_feedback snapshot (§4.6)
-ml/pipeline/pipeline.py       run | upsert | start | describe | snapshot-feedback  --modality …
+ml/pipeline/pipeline.py       run | upsert | start | describe  --modality …  (parameter FeedbackSnapshotUri, §15)
 scripts/register-baseline.py  --modality … [--dry-run]  one-off: baseline-1 → Approved package (§6.4)
 ```
 
@@ -368,6 +378,7 @@ against the scripts so hyperparameters match the shipped models (Q4).
 | `MinImprovement` | `0.0` | The lower end of the 95% interval on (candidate − champion) must be above this (§6.5) |
 | `BootstrapSamples` | `1000` | Resamples for that interval |
 | `CommitSha` | set by `run` | Recorded on the execution and the model package |
+| `FeedbackSnapshotUri` | `""` | Set by the retrain trigger (§15): an `app_feedback` snapshot whose `train` rows are added to training and whose `field_test` rows Evaluate reports. Empty = public data only |
 
 ### 6.2 Prepare (Processing, `ml.t3.xlarge`)
 
@@ -409,19 +420,23 @@ explain itself (`splits.json`, `data_card.json`) are copied into the model bundl
   produces one), the spec JSON, `MOBILE.md`, loss-curve PNGs, `train_history.json`, and copies of
   `splits.json` and `data_card.json`. The file names match the app's (`ear_cnn.onnx`,
   `ear_cnn_spec.json`, …) so the release flow can copy them as they are.
-- **`release_version`:** Train writes `release_version` = `<modality>-<YYYYMMDD>-<first 8 chars of the
-  execution id>` into the spec JSON. This is the name the app reports as `modelVersion` in
-  `label.json` (§4.6), so it must be unique, and it is fixed before the model is registered.
+- **`release_version`:** for a pipeline model it is the **model package version** (the shadow-release
+  design, `docs/superpowers/specs/2026-12-01-shadow-model-release-design.md` §5.3). It is only known after
+  Register, so Train writes `"release_version": "unreleased"` and whatever ships the model sets it: the
+  shadow-PR workflow for the APK copy, the publish Lambda (§15) for the download copy. The app reports it
+  as `modelVersion` in `label.json`.
+- **Inputs:** the public datasets, plus the `train` rows of the snapshot in the `FeedbackSnapshotUri`
+  parameter (§15) when one is given.
 
 ### 6.4 Evaluate (Processing, `ml.t3.xlarge`)
 
 Scores the **candidate ONNX** and the **champion ONNX** with `onnxruntime`, on the same test split.
 Scoring the ONNX files (not the PyTorch weights) means we evaluate exactly what the app will run.
 
-**The champion** is the newest **Approved** package in `ai-for-life-dev-<modality>`
-(`ListModelPackages`, `ModelApprovalStatus=Approved`, newest first), with the ONNX taken from its
-`ModelDataUrl`. Approval means the app PR was merged (phase 4.6), so "newest Approved" is the model
-that will be in the next app build.
+**The champion** is the package in `ai-for-life-dev-<modality>` with metadata `stage=current`: the
+model clinicians see. The shadow-release workflows move `stage` (`shadow` → `current`, old one →
+`retired`) and set `Approved` only on promotion. If no package has `stage=current`, the newest Approved
+package is used. The ONNX comes from its `ModelDataUrl`.
 
 **The first champion is `baseline-1`, the model the app ships today** (decided 2026-12-07, replacing
 the 2026-12-04 "no seeded baselines" decision now that the shipped models are known). Each modality
@@ -432,7 +447,8 @@ gets it registered once, by `scripts/register-baseline.py`:
    trained model has, and upload it to `models/baseline/<modality>/baseline-1/`;
 3. create a model package in `ai-for-life-dev-<modality>`, status **Approved** (it is already live),
    with `ModelDataUrl` pointing at that file and metadata `release_version=baseline-1`,
-   `source=app`, `bundle_sha256`, and `trained_by=unknown (pre-pipeline)`.
+   `modality`, `stage=current`, `source=app`, the bundle and model sha256s, and
+   `trained_by=unknown-pre-pipeline`. Done for all four on 2026-12-07 (`stage`/`modality` added 2026-12-08).
 
 Evaluate then reads `baseline-1` the same way it reads any other champion, so there is no special
 case in the code. It records `champion_test_overlap_possible: true` for it (§4.3).
@@ -508,30 +524,39 @@ Thresholds come from the spec, so the gate measures the decision rule the app ac
 - **Register:** model package in `ai-for-life-dev-<modality>`, status `PendingManualApproval`,
   `ModelDataUrl` = the `model.tar.gz` under `models/<modality>/runs/<execution-id>/`, with
   `evaluation.json` attached as model metrics and this metadata:
-  `git_sha`, `dataset_hashes`, `contract_version`, `image_uri`, `hyperparameters`, `spec_version`,
-  `release_version`, `needs_code_changes`, `champion`, `pipeline_execution_arn`, `mlflow_run_id`.
+  - required by the dispatch Lambda (`services/model_release/dispatch.py`): `modality`,
+    `artifacts_uri` (`s3://<artifacts>/models/<modality>/runs/<exec>/`), `metrics`;
+  - required by the publish Lambda (§15): `source=pipeline`;
+  - lineage: `git_sha`, `dataset_hashes`, `feedback_snapshot`, `contract_version`, `image_uri`,
+    `hyperparameters`, `spec_version`, `needs_code_changes`, `champion`, `pipeline_execution_arn`,
+    `mlflow_run_id`.
 
-Phase 4.6 reads `ModelDataUrl` from the package and takes the ONNX bundle out of `model.tar.gz`.
-The human approval stays where plan.md put it: merging the app PR marks the package `Approved`,
-which also makes it the next champion.
+  Metadata values may only contain letters, digits, spaces and `_.:/=+-@` (max 256 characters; found
+  when registering `baseline-1`). So `metrics` cannot be the JSON string the dispatch Lambda expects
+  (Q17); until that is settled it is written as `primary=0.812 guardrail_accuracy=0.90 n_test=412`, which
+  the dispatch Lambda logs as "not valid JSON" and sends as empty metrics.
 
-### 6.6 Release and promotion (interface with the app team)
+Registering as `PendingManualApproval` starts the human part (§6.6).
 
-This pipeline stops at a registered package. What happens next belongs to the release flow the app
-team already runs (the deployed `ModelReleaseDispatch` and `GitHubModelRelease` roles suggest it is
-being built; Q13). The contract between the two:
+### 6.6 Release and promotion (the human part)
 
-| Step | Who | Writes |
+From registration on, the flow is the group's shadow-release design
+(`docs/superpowers/specs/2026-12-01-shadow-model-release-design.md`), plus the publish Lambda (§15):
+
+| Step | Who / what | Result |
 |---|---|---|
-| Package `Approved` | PR merge (phase 4.6) or a person | the registry |
-| Publish | release flow | `models/<modality>/<version>/<modality>-<version>.tar.bz2` + `publish.json`, built from the package's `model.tar.gz`, in the existing layout |
-| Shadow | release flow / Celeste | the app's shadow pointer → the new version. The app records its outputs next to the live model's in every `label.json` |
-| Promote | release flow / Celeste, from `label.json` evidence | `models/<modality>/current.json` → the new version |
+| 1 | dispatch Lambda (deployed) on `PendingManualApproval` | `model-shadow` dispatch to the app repo |
+| 2 | **a person merges the shadow PR** | the app runs the candidate hidden, next to the live model |
+| 3 | label Lambda (deployed) | every clinician label scores both; McNemar test, 50–200 labels |
+| 4 | trial decides | `model-promote` or `model-retire` dispatch → PR |
+| 5 | **a person merges the promote PR** | workflow sets the package `Approved`, `stage=current` |
+| 6 | publish Lambda (§15, deployed 2026-12-08) on `Approved` | `models/<modality>/<version>/` + `current.json`: phones that download models get it |
 
-A model is therefore checked twice: offline by this pipeline's gate, then on real patients as the
-shadow model before it goes live. This pipeline never writes `models/<modality>/<version>/` or
-`current.json`. The current `<version>` is a date (`2026-12-04`), so two releases on the same day
-would collide (Q13).
+So a model is checked offline by the gate, then on real patients as a hidden shadow, and reaches
+clinicians only after two merges by a person. A person can also approve a package directly in the
+SageMaker console; step 6 runs the same way. Rollback: `scripts/publish-model.sh --rollback <modality>
+<previous version>` (the alert email names it). Versions follow `publish-model.sh`: `YYYY-MM-DD`, then
+`YYYY-MM-DD.2`, … (answers Q13).
 
 ---
 
@@ -543,6 +568,7 @@ would collide (Q13).
 | `ml_pipeline` (new) | **Failure alerts:** SNS topic `ai-for-life-dev-ml-alerts` with an email subscription per group member, and an EventBridge rule on *SageMaker Model Building Pipeline Execution Status Change* with status `Failed` for the four pipelines. A gate rejection also arrives this way, which is wanted: someone should look at it | 4.2 |
 | `storage` call (existing) | Add the `mlflow/` prefix to the artifacts bucket (no expiry) | — |
 | `iam` (existing) | `MLEngineer` may write `models/<modality>/runs/` but not `models/baseline/` (the deny already exists). Add: read `app-uploads/raw/*` and write `datasets/*/app_feedback/*` for the snapshot job (§4.6); `kms:CreateGrant` on the project key with `kms:GrantIsForAWSResource=true` (needed for `volume_kms_key`); read/write `mlflow/`; the MLflow App permissions (create/describe the app, presigned URL, and logging runs; check the exact action names against the MLflow App documentation when writing the policy) | — |
+| `retrain` (new, deployed 2026-12-08 as `environments/dev-retrain`) | Hourly retrain-trigger Lambda, publish Lambda on `Approved`, SNS topic `ai-for-life-dev-ml-alerts` with pipeline-failure rule (§15). Its own state (`dev-retrain/terraform.tfstate`) because `dev`'s state holds resources from an unmerged branch | 4.7 |
 | `sagemaker` (optional) | Studio domain, only if the group wants the Studio UI. Pipelines, the registry and the MLflow App all work without it, and a domain adds cost | 4.1, now optional |
 
 ---
@@ -600,7 +626,7 @@ Each step has a clear "done" so the group can split the work.
 | 0 | Resolve open questions Q1–Q2. `bootstrap-state.sh`, `terraform apply` in dev | Buckets, KMS key and roles exist in `us-east-2` (plan 1.6) |
 | 1 | `fetch_public_datasets.py` (stage locally, can start before step 0); `upload-datasets.sh` with manifests; `stage-pretrained.sh` | Every dataset prefix has `_manifest.json` in S3; ImageNet weights in `code/pretrained/` (plan 2.1). **Done 2026-12-04** |
 | 1b | `register-baseline.py` for all four modalities | Each group has one Approved package, `release_version=baseline-1`, whose `model.tar.gz` sha256 matches the live app bundle (plan 2.2) |
-| 1c | `snapshot_feedback.py` + `pipeline.py snapshot-feedback` | A snapshot of the ear cases exists with `_manifest.json`; counts by reason match a manual check of `app-uploads/raw/ear/` |
+| 1c | Retrain trigger + publish Lambdas, alerts (`modules/retrain`, `environments/dev-retrain`) | **Done 2026-12-08**: deployed; hourly check runs; publish Lambda verified on real Approved events (skips baseline-1) |
 | 2 | Code changes C1–C7; synthetic fixture | `pytest` passes; all `dxai` modules import with no hardcoded paths (plan 3.2) |
 | 3 | `prepare.py` (with contract checks), `train_<modality>.py`, `evaluate.py`, `gate.py` | Local smoke test passes for all four on the fixture (plan 3.3–3.6) |
 | 3b | Data contracts | One local `prepare.py` run per modality on the full data fills in expected counts; `ml/contracts/*.json` reviewed and merged |
@@ -629,10 +655,12 @@ pretrained-weights dependency.
 | Q9 | Floors per modality (`first_model_floors`, §6.5). **Lower priority since 2026-12-07:** only used if a modality has no champion | Group | None: the gate fails if a modality has no champion |
 | Q10 | ~~ICBHI download with an expired certificate~~ **Decided 2026-12-04:** downloaded without verification, then checked against the published counts (§4.1) | — | — |
 | Q11 | Can the app add a patient (or device) ID to `metadata.json`/`label.json`? Without it, two exams of one patient can land in train and test (§4.6 stage B) | App team | Split by `examId` and record the risk in `data_card.json` |
-| Q12 | What does `label.json` look like for heart and lung (multi-label outputs, not one class)? | App team | Snapshot only ear and skin until it is defined |
-| Q13 | Release flow (§6.6): who publishes an Approved package into `models/<modality>/<version>/`, where the shadow pointer lives, and how versions are named so two releases a day don't collide | App team / Celeste | Pipeline stops at registration; publishing stays manual |
-| Q14 | Is `label.json` always under `app-uploads/raw/`, or does it move to `app-uploads/labeled/` (which the IAM policy also has)? | App team | Read `raw/` as the note says |
-| Q15 | How many confirmed cases per modality before reviewed cases are used for training and the field test joins the gate (§4.6 stage B)? | Group | 200 per modality, and at least 10 per class |
+| Q12 | ~~Heart and lung label format~~ **Answered by the code:** heart `normal`/`refer`, lung `normal`/`crackle`/`wheeze`/`both` (§4.6) | — | — |
+| Q13 | ~~Who publishes, version names~~ **Answered 2026-12-08:** the publish Lambda on `Approved`, versions as `publish-model.sh` (§6.6, §15) | — | — |
+| Q14 | ~~Where `label.json` lives~~ **Answered by the code:** `app-uploads/labeled/<modality>/<examId>/label.json` (§4.6) | — | — |
+| Q15 | How many field-test exams per modality before the field test joins the gate (§4.6)? | Group | 50 per modality |
+| Q17 | The dispatch Lambda expects `metrics` as a JSON string in `CustomerMetadataProperties`, but SageMaker rejects `{`, `"` and `,` there. Read metrics from the package's `ModelMetrics` (evaluation.json in S3) instead? | Whoever owns `services/model_release` | Flat `key=value` text; PRs show empty metrics |
+| Q18 | Retraining waits while a candidate is `PendingManualApproval` (shadow PR, trial or promote PR open), so a trial is never superseded by the next automatic run. A trial needs 50–200 labels, so with 20-label triggers, retraining will often wait for trials. OK? | Group | Yes: one candidate per modality at a time |
 | Q16 | Sync this repo's Terraform with the copy that was deployed (extra roles, model package groups) | Whoever deployed on 2026-12-04 | No `terraform apply` from this repo until done |
 
 ---
@@ -690,10 +718,64 @@ four model package groups exist (empty).
    cases into immutable, manifested `app_feedback/<date>/` datasets. Used first as a field test,
    later as training data. (§4.6)
 3. **Field test and skew check** in Evaluate, reported separately from the gate while small. (§6.4)
-4. **`release_version` is unique per trained model**, because it is how `label.json` names the model.
-   (§6.3, §6.5)
-5. **Release and promotion stay with the app team**, in the layout they already use
-   (`models/<modality>/<version>/`, `current.json`), with shadow before promotion. The pipeline never
-   writes there. (§3, §6.6)
+4. **`release_version` names the model in `label.json`.** (§6.3; revised in §15: it is the package
+   version, as in the shadow-release design)
+5. **Release and promotion follow the shadow-release design**, in the layout the app already uses
+   (`models/<modality>/<version>/`, `current.json`). (§3, §6.6; the publish step is §15)
 6. **The existing model package groups are reused**, not recreated. (§2, §7)
+
+---
+
+## 15. Automatic retraining (2026-12-08)
+
+**Requirement (group):** retrain a model whenever 20 new labelled exams have arrived for it; if the
+new model beats the current one, it replaces the model phones download, **after a person approves it**.
+
+```text
+clinician labels ─► app-uploads/labeled/<m>/<examId>/label.json            (services/ingest, deployed)
+        │
+ every hour: retrain-trigger Lambda (services/retrain/trigger.py)
+        │  usable labels not in the last started snapshot ≥ 20?
+        │  and pipeline ai-for-life-dev-<m> exists, no candidate PendingManualApproval,
+        │  no DxAI pipeline running (one GPU job at a time)?
+        ▼
+ snapshot datasets/<m>/app_feedback/<ts>/ (+ _manifest.json) ─► StartPipelineExecution(FeedbackSnapshotUri)
+        ▼
+ pipeline: Prepare → Train (public data + snapshot train rows) → Evaluate (vs stage=current; field test)
+        → Gate → Register PendingManualApproval                        (§6; NOT BUILT YET)
+        ▼
+ shadow PR → (person merges) → shadow trial on real exams → promote PR → (person merges) → Approved
+        ▼                                                                (§6.6, the group's design)
+ model-publish Lambda (services/retrain/publish.py) ─► models/<m>/<version>/ + current.json
+        ▼
+ alerts: SNS ai-for-life-dev-ml-alerts (retrain started, pipeline failed/stopped, publish done/blocked)
+```
+
+**Decisions (assumptions, open to correction):**
+
+| Question | Assumption |
+|---|---|
+| What is a "data point"? | A labelled exam that has its input file: `truthSource` `confirmed` or `review` (the trials weigh both the same), label not `not_listed` |
+| Which data does the retrain use? | All public data plus every usable labelled exam so far (the snapshot is cumulative), except the 1-in-5 field-test exams (§4.6) |
+| "Surpasses the previous model" | The existing gate (§6.5): better than the `stage=current` model by more than chance on the held-out public test set, no guardrail drop. The field test is reported until it is big enough (Q15) |
+| Where is the human approval? | Two merges (shadow PR, promote PR) in the group's flow; or a person approving in the console. Nothing is published without `Approved` |
+| Retrain while a candidate is in review? | No (Q18): wait until it is approved or rejected, so trials finish |
+| How often to check | Hourly (free at this volume) |
+| Several modalities ready at once | One per hour: the account allows one GPU training job at a time |
+| Spec changes | Published automatically only if `classes` / `num_classes` / `heads` / `outputs` match the live model. Otherwise blocked with an email: the app needs a code change first |
+| Phones that use the APK copy | The promote PR already moves the files in the app repo; the publish Lambda covers phones that download models (`models/<m>/current.json`, the model-distribution endpoint) |
+
+**Deployed now** (`infrastructure/environments/dev-retrain`, 18 resources, nothing existing changed):
+
+| Resource | State |
+|---|---|
+| `ai-for-life-dev-retrain-trigger` Lambda + hourly rule | Running. Counts labels every hour; starts nothing until the pipelines exist (`no_pipeline`). First run: ear 2/20, skin 1/20, heart 0, lung 0 |
+| `ai-for-life-dev-model-publish` Lambda + `Approved` rule | Running, `PUBLISH_MODE=pointer`. Verified on real events: it skipped the four `baseline-1` packages (`source=app`) and left `current.json` alone |
+| `ai-for-life-dev-ml-alerts` SNS topic + pipeline-failure rule | No subscribers yet: add addresses in `terraform.tfvars` (`alert_emails`) and confirm the emails |
+
+**Still to build** before the loop runs end to end: the training pipeline (§5, §6, steps 2–6 of §10),
+which must accept the `FeedbackSnapshotUri` parameter and register with the metadata in §6.5; and the
+app repo workflows (shadow, promote, approve) from the shadow-release design.
+
+Operating it: [retrain-runbook.md](retrain-runbook.md).
 
