@@ -20,6 +20,7 @@ log.setLevel(logging.INFO)
 
 _FINAL = {"mark_promoted": "promoted", "mark_retired": "retired"}
 _SUPERSEDABLE = ("open", "decided")
+_CLOSING = ("promoted", "retired")
 
 
 def handler(event: dict, context, ddb=None) -> dict:
@@ -38,23 +39,52 @@ def handler(event: dict, context, ddb=None) -> dict:
 
 
 def _supersede(table, modality: str, keep_pair: str) -> dict:
-    superseded = []
-    for row in _rows(table, modality):
-        if row["pair"] == keep_pair or row.get("status") not in _SUPERSEDABLE:
-            continue
-        try:
-            table.update_item(
-                Key={"modality": modality, "pair": row["pair"]},
-                UpdateExpression="SET #s = :superseded",
-                ConditionExpression="#s IN (:open, :decided)",
-                ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":superseded": "superseded", ":open": "open", ":decided": "decided"},
-            )
-            superseded.append(row["pair"])
-        except ClientError as e:
-            if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
-                raise
+    superseded = [
+        row["pair"] for row in _rows(table, modality)
+        if row["pair"] != keep_pair and _close_row(table, modality, row, "superseded")
+    ]
     return {"superseded": superseded}
+
+
+def close_shadow_trials(table, modality: str, shadow_version: str, final: str) -> list[str]:
+    """Move every open/decided row of `modality` for this shadow version to `final`; return changed pairs."""
+    if final not in _CLOSING:
+        raise ValueError(f"final must be one of {_CLOSING}, got {final!r}")
+    return [
+        row["pair"] for row in _rows(table, modality)
+        if _shadow_of(row["pair"]) == shadow_version and _close_row(table, modality, row, final)
+    ]
+
+
+def supersede_other_shadows(table, modality: str, keep_shadow_version: str) -> list[str]:
+    """Supersede open/decided rows of `modality` whose shadow is not `keep_shadow_version`; return changed pairs."""
+    return [
+        row["pair"] for row in _rows(table, modality)
+        if _shadow_of(row["pair"]) != keep_shadow_version and _close_row(table, modality, row, "superseded")
+    ]
+
+
+def _shadow_of(pair: str) -> str:
+    return pair.split("#", 1)[1]
+
+
+def _close_row(table, modality: str, row: dict, final: str) -> bool:
+    """Conditionally move one open/decided row to `final`; False if it was not (or no longer) closable."""
+    if row.get("status") not in _SUPERSEDABLE:
+        return False
+    try:
+        table.update_item(
+            Key={"modality": modality, "pair": row["pair"]},
+            UpdateExpression="SET #s = :final",
+            ConditionExpression="#s IN (:open, :decided)",
+            ExpressionAttributeNames={"#s": "status"},
+            ExpressionAttributeValues={":final": final, ":open": "open", ":decided": "decided"},
+        )
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        return False
 
 
 def _finish(table, modality: str, pair: str, final: str) -> dict:

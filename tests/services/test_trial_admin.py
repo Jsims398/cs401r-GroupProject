@@ -3,6 +3,8 @@ import pytest
 from moto import mock_aws
 
 from shadow_trials import admin
+from shadow_trials.admin import close_shadow_trials, supersede_other_shadows
+from tests.services.conftest import put_rows, status
 
 TRIALS = "trials"
 
@@ -27,10 +29,6 @@ def table(monkeypatch):
         ]:
             t.put_item(Item={"modality": modality, "pair": pair, "status": status})
         yield t
-
-
-def status(table, modality, pair):
-    return table.get_item(Key={"modality": modality, "pair": pair})["Item"]["status"]
 
 
 def call(action, modality="ear", pair="baseline-1#4"):
@@ -68,3 +66,32 @@ def test_mark_on_missing_row_is_refused(table):
 def test_bad_events_raise(table, event):
     with pytest.raises(ValueError):
         admin.handler(event, None)
+
+
+def test_promote_closes_every_pair_for_that_shadow(table):
+    put_rows(table, "heart", {"baseline-1#2026-12-08": "open", "2026-12-04#2026-12-08": "decided",
+                              "baseline-1#2026-11-30": "superseded"})
+    changed = close_shadow_trials(table, "heart", "2026-12-08", "promoted")
+    assert sorted(changed) == ["2026-12-04#2026-12-08", "baseline-1#2026-12-08"]
+    assert status(table, "heart", "baseline-1#2026-12-08") == "promoted"
+    assert status(table, "heart", "baseline-1#2026-11-30") == "superseded"
+
+
+def test_close_ignores_other_modalities_and_final_rows(table):
+    put_rows(table, "lung", {"baseline-1#2026-12-08": "open"})
+    put_rows(table, "heart", {"baseline-1#2026-12-08": "retired"})
+    assert close_shadow_trials(table, "heart", "2026-12-08", "promoted") == []
+    assert status(table, "lung", "baseline-1#2026-12-08") == "open"
+
+
+def test_supersede_keeps_new_shadow_rows(table):
+    put_rows(table, "heart", {"baseline-1#old": "open", "baseline-1#new": "open"})
+    assert supersede_other_shadows(table, "heart", "new") == ["baseline-1#old"]
+    assert status(table, "heart", "baseline-1#new") == "open"
+    assert status(table, "heart", "baseline-1#old") == "superseded"
+
+
+@pytest.mark.parametrize("final", ["open", "decided", "superseded", ""])
+def test_close_rejects_unknown_final(table, final):
+    with pytest.raises(ValueError):
+        close_shadow_trials(table, "heart", "v", final)
