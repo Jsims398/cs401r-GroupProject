@@ -25,6 +25,7 @@ module "vpc" {
   source             = "../../modules/vpc"
   project            = var.project
   environment        = var.environment
+  availability_zone  = "${var.aws_region}a"
   enable_nat_gateway = false
   enable_s3_endpoint = false
 }

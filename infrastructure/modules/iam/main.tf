@@ -15,7 +15,8 @@ locals {
   account_id      = data.aws_caller_identity.current.account_id
   region          = data.aws_region.current.name
   sagemaker_scope = "arn:aws:sagemaker:${local.region}:${local.account_id}:*"
-  ecr_repo_arns   = [for acct in var.dlc_ecr_account_ids : "arn:aws:ecr:${local.region}:${acct}:repository/*"]
+  # Fails at plan time if the region is missing from var.dlc_ecr_account_ids.
+  ecr_repo_arns = [for acct in var.dlc_ecr_account_ids[local.region] : "arn:aws:ecr:${local.region}:${acct}:repository/*"]
 }
 
 # ═════════════════════════════════════════════════════════════════════════════

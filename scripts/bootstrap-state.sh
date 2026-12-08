@@ -14,7 +14,7 @@
 set -euo pipefail
 
 PROJECT="ai-for-life"
-AWS_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+AWS_REGION="${AWS_DEFAULT_REGION:-us-east-2}"   # must match region in backend.tf.example
 AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 STATE_BUCKET="${PROJECT}-tfstate-${AWS_ACCOUNT_ID}"
 LOCK_TABLE="${PROJECT}-tfstate-lock"

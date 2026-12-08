@@ -24,7 +24,10 @@ variable "kms_key_arn" {
 }
 
 variable "dlc_ecr_account_ids" {
-  description = "AWS-owned ECR accounts hosting SageMaker prebuilt images (us-east-1: 763104351884 = Deep Learning Containers incl. PyTorch; 683313688378 = scikit-learn/processing)"
-  type        = list(string)
-  default     = ["763104351884", "683313688378"]
+  description = "AWS-owned ECR accounts hosting SageMaker prebuilt images, keyed by region: [Deep Learning Containers incl. PyTorch, scikit-learn/processing]. Source: sagemaker-python-sdk image_uri_config/{pytorch,sklearn}.json. Add a region here before deploying to it."
+  type        = map(list(string))
+  default = {
+    "us-east-1" = ["763104351884", "683313688378"]
+    "us-east-2" = ["763104351884", "257758044811"]
+  }
 }

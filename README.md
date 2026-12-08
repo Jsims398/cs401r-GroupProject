@@ -7,7 +7,7 @@ model-training platform behind the DxAI screening app (heart, lung, ear, skin).
 - **Training:** SageMaker Pipelines retrain the four DxAI PyTorch models and export ONNX.
 - **Release:** a model that beats the current one opens a PR in the app repo; merging approves it.
 
-Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**.
+Full plan, decisions and task list: **[docs/plan.md](docs/plan.md)**. Data + SageMaker training design: **[docs/architecture.md](docs/architecture.md)**.
 
 ## Related repositories
 
@@ -75,6 +75,11 @@ make local-clean      # destroy + stop LocalStack
 ```
 
 ### Real AWS (dev)
+
+The group AWS account only allows **us-east-2**: an organization service control policy
+denies most services in other regions. Make sure your CLI profile uses `us-east-2` (check with
+`aws configure get region`). An "explicit deny in a service control policy" error usually
+means you are in the wrong region.
 
 ```bash
 bash scripts/bootstrap-state.sh          # once: tfstate bucket + lock table, writes backend.tf

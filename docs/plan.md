@@ -14,6 +14,7 @@ models on SageMaker, publishing them as ONNX for the Android app.
 | Model output | ONNX artifacts in S3 (no hosted endpoint) |
 | Training | SageMaker Training Jobs (prebuilt PyTorch container), orchestrated by SageMaker Pipelines |
 | Environments | `local` (LocalStack) and `dev` (real AWS) |
+| Region | **us-east-2** for `dev`: the group account's organization SCP denies most services elsewhere (`local` stays us-east-1; LocalStack ignores region) |
 | App repo | Group copy of `quinnsnell/DxAI-Android`: **`Jsims398/cs401r-android-app`** (local: `C:\Users\Jared\Documents\Repos\ML-Devops\GroupProject\cs401r-android-app`). Receives model-update PRs now; API client later. |
 | Model release | Improved model → **automated PR** to the app fork; human merge = approval |
 
@@ -128,10 +129,15 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 1.6 First real `terraform apply` in dev (needs `bootstrap-state.sh` + AWS credentials) — costs ≈ $1/month (KMS key) while empty
 
 ### Phase 2 — Manual data upload
-- [ ] 2.1 `scripts/upload-datasets.sh` — `aws s3 sync` of the 6 datasets (excludes `hmnist_*.csv`, caches)
-- [ ] 2.2 `scripts/seed-baseline-models.sh` — group app repo (`cs401r-android-app`) `assets/models/*` → `models/baseline/` (skip heart `.onnx.data`)
-- [ ] 2.3 `scripts/upload-app-export.sh` — unzip app export, validate `metadata.json`, upload to `app-uploads/raw/<modality>/<examId>/`
-- [ ] 2.4 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
+- [ ] 2.1 Datasets from public sources (see [architecture.md](architecture.md) §4.1–4.2)
+  - [x] 2.1a `scripts/fetch_public_datasets.py` — download + unpack into `data/<source>/` with `_source.json` (2026-12-04)
+  - [x] 2.1b `ml/datasets/manifest.py` + `scripts/upload-datasets.sh` (manifest written last, never deletes) + `scripts/stage-pretrained.sh`
+  - [x] 2.1c Stage all sources locally (2026-12-04: all 6 required sources; Yaseen optional and not fetched)
+  - [x] 2.1d Upload to S3 — all 6 sources, manifests verified (2026-12-04)
+- [x] 2.2 `scripts/register-baseline.py` — done 2026-12-07: `ai-for-life-dev-{heart,lung,ear,skin}` version 1, Approved. Registers the app's live `baseline-1` model per modality as an Approved package (the first champion; architecture.md §6.4, §14). Replaces the dropped `seed-baseline-models.sh`
+- [ ] 2.3 `ml/processing/snapshot_feedback.py`: confirmed `label.json` cases → `datasets/<modality>/app_feedback/<date>/` (architecture.md §4.6)
+- [ ] 2.4 `scripts/upload-app-export.sh` — unzip app export, validate `metadata.json`, upload to `app-uploads/raw/<modality>/<examId>/`
+- [ ] 2.5 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
 
 ### Phase 3 — Port ML code
 - [x] 3.1 Copy files per the list below into `ml/` and `sample_data/` (done 2026-11-05; provenance in `ml/SOURCES.md`; all `dxai` modules import OK)
@@ -142,9 +148,9 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 3.6 Local smoke run of each script on `sample_data/` with QUICK mode
 
 ### Phase 4 — SageMaker training
-- [ ] 4.1 Port `sagemaker` module (domain + user profile)
+- [ ] 4.1 (Optional, see architecture.md §7) Port `sagemaker` module (domain + user profile)
 - [ ] 4.2 New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
-- [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.m5.large for audio, ml.g4dn.xlarge for images) → Evaluate → Condition → Register → copy ONNX to `models/<modality>/<version>/`
+- [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate → Condition → Register → copy ONNX to `models/<modality>/<version>/`
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
 

@@ -29,7 +29,7 @@ variable "private_subnet_cidr" {
 variable "availability_zone" {
   description = "Availability Zone for both subnets"
   type        = string
-  default     = "us-east-1a"
+  default     = "us-east-2a"
 }
 
 variable "enable_nat_gateway" {
