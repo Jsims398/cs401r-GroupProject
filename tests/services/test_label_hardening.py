@@ -70,7 +70,7 @@ def test_stale_undispatched_decision_is_resent(env):
 
     again = store.try_decide(env.ddb, TRIALS, OUTCOMES, "ear", PAIR, RULE, now_s=1_000 + store.STALE_DECISION_S + 1)
 
-    assert again is not None and again["event_type"] == "model-promote"
+    assert again is not None and again["decision"] == "promote"
 
 
 def test_fresh_undispatched_decision_is_not_resent(env):

@@ -1,8 +1,8 @@
 """POST /exams/{examId}/label — clinician label for a saved exam.
 
 Every valid label is kept in S3 (app-uploads/labeled/) as training data. Labels on exams with a
-shadow result also count toward that version pair's trial; when the rule decides, GitHub gets
-exactly one model-promote or model-retire dispatch.
+shadow result also count toward that version pair's trial; when the rule decides, the ML
+engineer is emailed via SNS exactly once (promote or retire recommendation).
 """
 import json
 import logging
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from ingest.validation import LabelRequest, validate_label
 from shadow_trials import store
+from shadow_trials.report import decision_message
 from shadow_trials.scoring import Rule, outcome
 
 log = logging.getLogger()
@@ -21,9 +22,8 @@ class LabelSettings:
     outcomes_table: str
     trials_table: str
     rule: Rule
-    github_repo: str
-    token_secret_arn: str
-    github_api_url: str
+    alert_topic_arn: str
+    model_admin_function: str
 
     @classmethod
     def from_env(cls) -> "LabelSettings":
@@ -31,9 +31,8 @@ class LabelSettings:
             outcomes_table=os.environ["OUTCOMES_TABLE"],
             trials_table=os.environ["TRIALS_TABLE"],
             rule=Rule(int(os.environ["N_MIN"]), int(os.environ["N_MAX"]), float(os.environ["P_MAX"])),
-            github_repo=os.environ["GITHUB_REPO"],
-            token_secret_arn=os.environ["GITHUB_TOKEN_SECRET_ARN"],
-            github_api_url=os.environ.get("GITHUB_API_URL") or "https://api.github.com",
+            alert_topic_arn=os.environ["ALERT_TOPIC_ARN"],
+            model_admin_function=os.environ["MODEL_ADMIN_FUNCTION"],
         )
 
 
@@ -46,12 +45,12 @@ def post_label(exam_id: str, body: dict, deps) -> dict:
 
     decision = "open"
     if req.pair:
-        # Also on duplicates: a retried label re-sends a dispatch that failed earlier.
+        # Also on duplicates: a retried label re-sends an alert that failed earlier.
         decided = store.try_decide(deps.ddb, s.trials_table, s.outcomes_table, req.modality, req.pair, s.rule)
         if decided:
             try:
-                token = deps.get_token(s.token_secret_arn)
-                deps.dispatch(s.github_repo, decided["event_type"], decided["payload"], token, s.github_api_url)
+                subject, message = decision_message(decided["decision"], decided["payload"], s.model_admin_function)
+                deps.notify(s.alert_topic_arn, subject, message)
             except Exception:
                 store.reopen(deps.ddb, s.trials_table, req.modality, req.pair)
                 raise

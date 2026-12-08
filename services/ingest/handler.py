@@ -8,8 +8,7 @@ from typing import Any, Callable
 import boto3
 from botocore.config import Config
 
-from common.github import send_dispatch
-from common.secrets import get_secret_string
+from common.notify import publish_alert
 from ingest.errors import BadRequest, LabelConflict, NotFound, TooLarge, TransientConflict
 from ingest.labels import LabelSettings, post_label
 from ingest.uploads import complete_upload, create_upload
@@ -25,8 +24,7 @@ class Deps:
     bucket: str
     ddb: Any = None
     settings: Any = None
-    dispatch: Callable = send_dispatch
-    get_token: Callable = get_secret_string
+    notify: Callable[[str, str, str], None] | None = None
 
 
 def default_deps() -> Deps:
@@ -38,11 +36,13 @@ def default_deps() -> Deps:
         endpoint_url=endpoint,
         config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
     )
+    sns = boto3.client("sns", region_name=region)
     return Deps(
         s3=s3,
         bucket=os.environ["DATA_BUCKET"],
         ddb=boto3.resource("dynamodb", region_name=region),
         settings=LabelSettings.from_env(),
+        notify=lambda topic, subject, message: publish_alert(sns, topic, subject, message),
     )
 
 

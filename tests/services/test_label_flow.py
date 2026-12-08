@@ -5,7 +5,6 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from common.github import GitHubError
 from ingest import handler as api
 from ingest.labels import LabelSettings
 from shadow_trials import store
@@ -37,16 +36,15 @@ def create_tables(ddb):
 class Env:
     def __init__(self, s3, ddb):
         self.s3, self.ddb, self.sent = s3, ddb, []
-        self.fail_dispatch = False
+        self.fail_notify = False
         settings = LabelSettings(outcomes_table=OUTCOMES, trials_table=TRIALS, rule=Rule(6, 10, 0.05),
-                                 github_repo="owner/app", token_secret_arn="arn:secret", github_api_url="http://stub")
-        self.deps = api.Deps(s3=s3, bucket=BUCKET, ddb=ddb, settings=settings,
-                             dispatch=self._dispatch, get_token=lambda arn: "test-token")
+                                 alert_topic_arn="arn:topic", model_admin_function="model-admin-fn")
+        self.deps = api.Deps(s3=s3, bucket=BUCKET, ddb=ddb, settings=settings, notify=self._notify)
 
-    def _dispatch(self, repo, event_type, payload, token, api_url):
-        if self.fail_dispatch:
-            raise GitHubError("GitHub dispatch failed: HTTP 502")
-        self.sent.append((event_type, payload))
+    def _notify(self, topic, subject, message):
+        if self.fail_notify:
+            raise RuntimeError("SNS publish failed")
+        self.sent.append((topic, subject, message))
 
     def post(self, exam_id, **changes):
         body = {
@@ -145,29 +143,29 @@ def test_review_then_different_review_is_409(env):
     assert env.post(e, truthLabel="COM")[0] == 409
 
 
-def test_six_shadow_wins_dispatch_model_promote_once(env):
+def test_six_shadow_wins_email_promote_once(env):
     for i in range(5):
         assert env.post(exam(), reviewerId="jd" if i % 2 else "ak")[1]["decision"] == "open"
     status, body = env.post(exam(), truthSource="confirmed")
 
     assert (status, body["decision"]) == (200, "promote")
-    (event_type, payload), = env.sent
-    assert event_type == "model-promote"
-    assert payload["modality"] == "ear"
-    assert (payload["current_version"], payload["shadow_version"]) == ("baseline-1", "local-test")
-    assert (payload["n"], payload["only_shadow_right"], payload["p_value"]) == (6, 6, 0.03125)
-    assert payload["by_source"]["confirmed"]["only_shadow_right"] == 1
-    assert payload["by_source"]["review"]["only_shadow_right"] == 5
-    assert payload["by_reviewer"]["jd"]["n"] + payload["by_reviewer"]["ak"]["n"] == 6
+    (topic, subject, message), = env.sent
+    assert topic == "arn:topic"
+    assert subject == "[AI for Life] ear shadow local-test: ready to promote"
+    assert "only shadow right: 6" in message and "n: 6" in message and "p = 0.0312" in message
+    assert '"action":"promote","modality":"ear","version":"local-test"' in message
+    assert "--function-name model-admin-fn" in message
+    assert "jd" in message and "ak" in message and "confirmed" in message and "review" in message
     assert env.trial()["status"] == "decided"
 
 
-def test_ten_labels_no_win_dispatch_model_retire(env):
+def test_ten_labels_no_win_email_retire(env):
     for i in range(10):
         truth = "AOM" if i < 5 else "COM"  # 5 shadow-right, 5 current-right
         body = env.post(exam(), truthLabel=truth)[1]
     assert body["decision"] == "retire"
-    assert [t for t, _ in env.sent] == ["model-retire"]
+    (_, subject, _), = env.sent
+    assert "should retire" in subject
 
 
 def test_decided_row_stores_but_not_counted(env):
@@ -195,16 +193,16 @@ def test_decision_fires_once_under_race(env):
     assert [first is not None, second is not None] == [True, False]
 
 
-def test_dispatch_failure_reopens_row(env):
+def test_notify_failure_reopens_row(env):
     for _ in range(5):
         env.post(exam())
-    env.fail_dispatch = True
+    env.fail_notify = True
     status, body = env.post(exam())
 
     assert (status, body) == (500, {"error": "internal error"})
     assert env.trial()["status"] == "open"
 
-    env.fail_dispatch = False
+    env.fail_notify = False
     status, body = env.post(exam())
     assert (status, body["decision"]) == (200, "promote")
     assert len(env.sent) == 1
