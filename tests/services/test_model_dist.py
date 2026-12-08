@@ -38,16 +38,21 @@ def deps():
         yield Deps(s3=s3, bucket=BUCKET, presign_expiry_s=900)
 
 
-def publish(deps, value: dict, modality: str = MODALITY) -> None:
+def publish(deps, value: dict, modality: str = MODALITY, slot: str = "current") -> None:
     deps.s3.put_object(
         Bucket=BUCKET,
-        Key=f"models/{modality}/current.json",
+        Key=f"models/{modality}/{slot}.json",
         Body=json.dumps(value).encode(),
     )
 
 
-def event(modality: str = MODALITY, route="/models/{modality}/latest", method="POST") -> dict:
-    return {"resource": route, "httpMethod": method, "pathParameters": {"modality": modality}}
+def event(modality: str = MODALITY, route="/models/{modality}/latest", method="POST", body=None) -> dict:
+    return {
+        "resource": route,
+        "httpMethod": method,
+        "pathParameters": {"modality": modality},
+        "body": body,
+    }
 
 
 def body(response: dict) -> dict:
@@ -85,7 +90,7 @@ def test_expires_at_tracks_the_presign_window(deps):
 def test_no_pointer_is_404_not_an_error(deps):
     response = handler(event(), None, deps)
     assert response["statusCode"] == 404
-    assert "no model published" in body(response)["error"]
+    assert "no current model published" in body(response)["error"]
 
 
 def test_unknown_modality_is_400(deps):
@@ -124,3 +129,30 @@ def test_empty_files_list_is_rejected(deps):
 
 def test_non_post_is_405(deps):
     assert handler(event(method="GET"), None, deps)["statusCode"] == 405
+
+
+def test_empty_body_serves_current_with_slot(deps):
+    publish(deps, pointer())
+    for b in (None, "", "{}", '{"slot":"current"}'):
+        r = body(handler(event(body=b), None, deps))
+        assert r["slot"] == "current" and r["version"] == VERSION
+
+
+def test_shadow_slot_reads_shadow_pointer(deps):
+    publish(deps, pointer())
+    publish(deps, pointer(version="2026-12-08", publishedAt=1796500000000), slot="shadow")
+    r = body(handler(event(body='{"slot":"shadow"}'), None, deps))
+    assert r["slot"] == "shadow" and r["version"] == "2026-12-08"
+    assert "models/heart/2026-12-08/" in r["url"]
+
+
+def test_no_shadow_running_is_404(deps):
+    publish(deps, pointer())
+    r = handler(event(body='{"slot":"shadow"}'), None, deps)
+    assert r["statusCode"] == 404 and "no shadow model" in body(r)["error"]
+
+
+@pytest.mark.parametrize("b", ['{"slot":"canary"}', "[1]", "not json", '{"slot":5}'])
+def test_bad_body_is_400(deps, b):
+    publish(deps, pointer())
+    assert handler(event(body=b), None, deps)["statusCode"] == 400
