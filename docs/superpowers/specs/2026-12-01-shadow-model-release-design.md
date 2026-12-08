@@ -289,3 +289,13 @@ Rollback: revert the promote PR and release the app.
 - Lambda packaging, DynamoDB item shapes beyond fields listed.
 - How the `ml/dxai` export step writes thresholds into the spec JSON.
 - Task breakdown and how this merges into plan.md's phase list.
+
+## 10. Revision 2026-12-08 (user decisions)
+
+- GitHub PR/workflow path dropped; release is AWS only.
+- Shadow model is delivered OTA via `models/<m>/shadow.json`.
+- ML engineer runs `publish_shadow` / `promote` / `retire` on the `model_admin` Lambda from the console or CLI (SageMaker approval buttons maybe later).
+- Trial decision emails go out via SNS instead of `repository_dispatch`.
+- A daily digest email is sent.
+- Promotion stays manual.
+- Sections 5.1 delivery, 5.6 and the `model_release` dispatch are superseded.

@@ -13,7 +13,7 @@ working, tested software on its own.
 
 > **Rule for every plan:** no `git push`, no `terraform apply`/`destroy` or mutating calls against real AWS. LocalStack, moto and unit tests only; anything needing a real account is a written **USER STEP**.
 | P4 | App clinician mode + "Review exams" entry on Start + Review list + blind label screen + Past Result "Add label" + label upload (spec 5.3 "How clinicians get there") | app | No (MockWebServer) | P1 (DB columns) | Built on `feat/shadow-runtime`; device checks pending |
-| P5 | Workflows: shadow PR, promote, retire, approve changes; E2E dry run | app + platform | Yes | P1–P4 | To write |
+| P5 | Workflows: shadow PR, promote, retire, approve changes; E2E dry run | app + platform | Yes | P1–P4 | Replaced by [2026-12-08-ota-shadow-release.md](2026-12-08-ota-shadow-release.md) |
 
 Order: P1 now. P3's pure logic (scoring, McNemar, tally, validation) can start in parallel
 with P1. P2 needs the team's AWS account and budget sign-off before any real apply.
