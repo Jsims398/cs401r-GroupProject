@@ -1,0 +1,5 @@
+# Local development: the job requirements plus PyTorch. Use the same PyTorch major/minor as the
+# training container in ml/pipeline/config.py (2.8) where your Python version allows it.
+-r requirements.txt
+torch>=2.8
+torchvision>=0.23

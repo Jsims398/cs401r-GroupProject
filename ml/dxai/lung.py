@@ -227,17 +227,22 @@ def extract_lung_cycle(wav_path, start_time, end_time,
     return cycle
 
 
-def load_lung_spectrograms(cycles, use_cache=True):
+def load_lung_spectrograms(cycles, use_cache=True, audio_dir=None,
+                           cache_path=LUNG_CACHE_PATH):
     """Load all lung cycles, compute mel spectrograms, and cache to .npz.
 
     Caches loaded WAV files in memory so multiple cycles from the same
     recording don't trigger redundant disk reads (920 files, 6,898 cycles).
 
+    audio_dir defaults to ICBHI_AUDIO_DIR. cache_path=None neither reads nor
+    writes a cache (pipeline jobs: the Prepare step's output is the cache).
+
     Returns: (specs, labels, patient_ids, files)
     """
-    if use_cache and os.path.exists(LUNG_CACHE_PATH):
-        print(f"Loading cached lung spectrograms from {LUNG_CACHE_PATH}...")
-        data = np.load(LUNG_CACHE_PATH, allow_pickle=True)
+    audio_dir = audio_dir or ICBHI_AUDIO_DIR
+    if use_cache and cache_path and os.path.exists(cache_path):
+        print(f"Loading cached lung spectrograms from {cache_path}...")
+        data = np.load(cache_path, allow_pickle=True)
         return (data['specs'], data['labels'],
                 data['patient_ids'].tolist(), data['files'].tolist())
 
@@ -249,7 +254,7 @@ def load_lung_spectrograms(cycles, use_cache=True):
 
     for i, c in enumerate(cycles):
         try:
-            wav_path = os.path.join(ICBHI_AUDIO_DIR, c['file'])
+            wav_path = os.path.join(audio_dir, c['file'])
 
             # Load audio (cached per file)
             if c['file'] not in audio_cache:
@@ -290,10 +295,11 @@ def load_lung_spectrograms(cycles, use_cache=True):
     specs = np.array(all_specs)
     labels = np.array(all_labels, dtype=np.int64)
 
-    np.savez_compressed(LUNG_CACHE_PATH, specs=specs, labels=labels,
-                        patient_ids=np.array(all_pids),
-                        files=np.array(all_files))
-    print(f"Cached {len(labels)} lung spectrograms to {LUNG_CACHE_PATH}")
+    if cache_path:
+        np.savez_compressed(cache_path, specs=specs, labels=labels,
+                            patient_ids=np.array(all_pids),
+                            files=np.array(all_files))
+        print(f"Cached {len(labels)} lung spectrograms to {cache_path}")
     if errors:
         print(f"Errors: {len(errors)}")
         for f, err in errors[:5]:

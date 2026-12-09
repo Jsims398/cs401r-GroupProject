@@ -88,9 +88,10 @@ Quotas can be raised through Service Quotas if we need CPU training later, but n
  │   →  models/<modality>/runs/<exec>/evaluation/evaluation.json                   │
  │   (paired bootstrap CI, parity check, spec-contract diff, gate decision)        │
  │   and logs the run to the MLflow App                                            │
- │ 4 Gate         Condition: gate.passed in evaluation.json and Quick=false?       │
- │      no  → Fail step (reason from evaluation.json recorded on the execution)    │
- │      yes → 5 Register  model package group ai-for-life-dev-<modality>           │
+ │ 4 Register     Processing, ml.t3.medium, reads evaluation.json:                 │
+ │      Quick=true      → succeeds, registers nothing                              │
+ │      gate failed     → step fails, gate.reasons is the failure reason           │
+ │      gate passed     → model package group ai-for-life-dev-<modality>           │
  │                        status PendingManualApproval, metrics + lineage,         │
  │                        ModelDataUrl = the model.tar.gz from step 2              │
  └─────────────────────────────────────────────────────────────────────────────────┘
@@ -342,17 +343,25 @@ Each is small, and all keep local runs working.
 | C6 | Split requirements. `ml/requirements.txt` = what the jobs install on top of the container: pinned `onnx`, `onnxruntime`, `scipy`, `wfdb`, `Pillow`, `mlflow`, `sagemaker-mlflow`, and **no `torch`/`torchvision`**. `ml/requirements-local.txt` = `-r requirements.txt` plus `torch`/`torchvision` pinned to the versions in the training container | The prebuilt container installs `requirements.txt` from `source_dir` at start-up. Today's `torch>=2.0` would let pip replace the container's tested PyTorch. Local runs then use the same PyTorch as the jobs |
 | C7 | The image manifests (ear, skin) store paths **relative to the `images` channel**, not `s3://` URIs | The training container reads local files under `/opt/ml/input/data/images/`; locally the same relative paths resolve under `DXAI_DATA_ROOT` |
 
-New entry points (plan tasks 3.3–3.5), all runnable locally with `--quick` on the synthetic fixture (§8):
+New entry points (plan tasks 3.3–3.5; lung is built, 2026-12-09). The job entry scripts sit at the
+root of `ml/` because SageMaker runs the entry point from the root of `source_dir`; each is a thin
+argparse wrapper around a per-modality module. All run locally with `--quick` (the local data in
+`data/icbhi_2017`, or the synthetic fixture of §8 once it exists):
 
 ```text
-ml/processing/prepare.py      --modality {heart,lung,ear,skin}   → contract checks, splits, datasets, data_card.json
-ml/training/train_<modality>.py  (argparse hyperparameters, reads SM_CHANNEL_*, writes SM_MODEL_DIR)
-ml/training/common.py         shared: seeding, device, logging metrics in a fixed format, export
-ml/evaluation/evaluate.py     --modality …  candidate vs champion → evaluation.json (incl. gate decision)
+ml/run_prepare.py      → ml/processing/<modality>.py   contract checks (checks.py, D1-D6), splits, arrays, data_card.json
+ml/run_train.py        → ml/training/<modality>.py     SM_CHANNEL_DATA → SM_MODEL_DIR (ONNX, spec, weights, history)
+ml/run_evaluate.py     → ml/evaluation/<modality>.py   candidate vs champion ONNX → evaluation.json (incl. gate decision)
+ml/run_register.py     → ml/pipeline/register.py       PendingManualApproval package if the gate passed (§6.5)
 ml/evaluation/gate.py         the gate rule (§6.5) as one pure, unit-tested function
-ml/pipeline/pipeline.py       run | upsert | start | describe  --modality …  (parameter FeedbackSnapshotUri, §15)
-scripts/register-baseline.py  --modality … [--dry-run]  one-off: baseline-1 → Approved package (§6.4)
+ml/evaluation/metrics.py      metrics and the paired, patient-wise bootstrap
+ml/contracts/<modality>.json  the data contract (§4.4): dataset hashes, classes, expected counts, split
+ml/pipeline/pipeline.py       dry-run | run | upsert | start | describe  --modality …  (parameter FeedbackSnapshotUri, §15)
+scripts/register-baseline.py  [--dry-run]  one-off: baseline-1 → Approved package (§6.4)
 ```
+
+Local environment: `python -m venv .venv-ml && .venv-ml/Scripts/pip install -r ml/requirements-local.txt
+"sagemaker>=2.250,<3"`. Unit tests: `tests/ml/` (numpy-only parts skip without numpy).
 
 `run` is the normal command: upsert at the current commit, then start. `upsert` uploads `ml/` to
 `code/<git-sha>/` and tags the pipeline with that SHA. `start` refuses to run if the working tree is
@@ -366,6 +375,13 @@ against the scripts so hyperparameters match the shipped models (Q4).
 ---
 
 ## 6. Pipeline steps in detail
+
+> **Built so far (2026-12-09): lung.** `ai-for-life-dev-lung` has Prepare → Train → Evaluate → Register
+> as described below. Not built yet, and marked where they appear: checkpoint/resume on spot
+> interruption (an interrupted job restarts from epoch 1, acceptable at lung's size), MLflow logging,
+> and `volume_kms_key` (the MLEngineer role has no `kms:CreateGrant`; outputs do use `output_kms_key`).
+> `UseSpot` and `CommitSha` are not parameters: spot is always on, and the commit is fixed per
+> upsert (the pipeline's `git_sha` tag, passed to every job as `DXAI_GIT_SHA`).
 
 ### 6.1 Parameters (per execution)
 
@@ -393,8 +409,11 @@ explain itself (`splits.json`, `data_card.json`) are copied into the model bundl
 
 ### 6.3 Train (Training, `ml.g6.xlarge`)
 
-- **Image:** prebuilt PyTorch training DLC, pinned to one version (latest available today is 2.10.0,
-  py313). The full image URI is recorded in the model package.
+- **Image:** prebuilt PyTorch training DLC `pytorch-training:2.8.0-gpu-py312` (Prepare, Evaluate and
+  Register use the `cpu` variant). 2.8.0 is the newest version the SageMaker SDK v2 resolves; newer DLCs
+  exist but would need their image URIs hardcoded. The full image URI is recorded in the model
+  package (`training_image`). Local runs may use a newer PyTorch: the ONNX export pins the TorchScript
+  exporter (`dynamo=False`) so every version writes the same single-file `.onnx` the app ships.
 - **Code:** `ml/` uploaded as `source_dir` to `code/<git-sha>/`. The pipeline refuses to start from
   a dirty working tree, so every run maps to a commit.
 - **Channels:** `train`, `val` (from Prepare), plus for ear/skin `images` (the raw `datasets/`
@@ -513,10 +532,12 @@ Thresholds come from the spec, so the gate measures the decision rule the app ac
   default. Floors cover the guardrails too because a single metric can be gamed: a heart model that
   flags everyone has perfect sensitivity and zero specificity.
 
-  The pipeline's Condition step only reads `gate.passed` from `evaluation.json` (and checks
-  `Quick=false`). The rule has **one** implementation, in Python, with unit tests, instead of a second
-  copy in the pipeline definition that could drift from it. On failure, a Fail step puts
-  `gate.reasons` on the execution. Nothing is registered.
+  The Register step (a small Processing job) only reads `gate.passed` and `quick` from
+  `evaluation.json`. The rule has **one** implementation, in Python, with unit tests, instead of a
+  second copy in the pipeline definition that could drift from it. On a failed gate the step fails
+  with `gate.reasons` as its failure reason, so the execution is `Failed` and the alert email says why.
+  Nothing is registered. (Register is a Processing step rather than a `ModelStep` because it also
+  copies the app files to `artifacts_uri` and writes metadata values SageMaker accepts.)
 
   On small test sets (ear especially), the honest answer will often be "not shown to be better", and
   the run fails the gate even when the point estimate went up. That is intended. The point estimates

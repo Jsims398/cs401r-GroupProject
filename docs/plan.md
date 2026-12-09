@@ -141,23 +141,23 @@ Conventions carried over from `cs401r-jsims1`:
 
 ### Phase 3 — Port ML code
 - [x] 3.1 Copy files per the list below into `ml/` and `sample_data/` (done 2026-11-05; provenance in `ml/SOURCES.md`; all `dxai` modules import OK)
-- [ ] 3.2 Replace hardcoded paths (`core.py:17` `PROJECT_ROOT`, cache paths, export paths) with env vars: `SM_CHANNEL_<NAME>`, `SM_MODEL_DIR`, `SM_OUTPUT_DATA_DIR`, falling back to local defaults
-- [ ] 3.3 Extract `train_<modality>.py` from `DxAI.ipynb` cells 2–11 (argparse hyperparams; heart needs the masked-BCE loop from cell 2)
-- [ ] 3.4 `evaluate.py` → `evaluation.json` (heart: sensitivity/specificity @0.35; lung: 4-class confusion; ear/skin: accuracy, macro-F1)
-- [ ] 3.5 Export step writes `.onnx`, `.onnx.data`, `_spec.json` matching `HANDOFF.md` contract
-- [ ] 3.6 Local smoke run of each script on `sample_data/` with QUICK mode
+- [ ] 3.2 (lung done: `DXAI_*` env vars in `core.py`, `cache_path=None` in `load_lung_spectrograms`) Replace hardcoded paths (`core.py:17` `PROJECT_ROOT`, cache paths, export paths) with env vars: `SM_CHANNEL_<NAME>`, `SM_MODEL_DIR`, `SM_OUTPUT_DATA_DIR`, falling back to local defaults
+- [ ] 3.3 (lung: `ml/training/lung.py` + `ml/run_train.py`) Extract `train_<modality>.py` from `DxAI.ipynb` cells 2–11 (argparse hyperparams; heart needs the masked-BCE loop from cell 2)
+- [ ] 3.4 (lung: `ml/evaluation/lung.py` + `ml/run_evaluate.py`; ICBHI score primary, macro-F1 guardrail, paired patient bootstrap vs the registry champion) `evaluate.py` → `evaluation.json` (heart: sensitivity/specificity @0.35; lung: 4-class confusion; ear/skin: accuracy, macro-F1)
+- [ ] 3.5 (lung; legacy exporter pinned with `dynamo=False` so newer PyTorch still writes one self-contained `.onnx`) Export step writes `.onnx`, `.onnx.data`, `_spec.json` matching `HANDOFF.md` contract
+- [ ] 3.6 (lung, 2026-12-09: Quick prepare → train → evaluate on `data/icbhi_2017` against `ai-for-life-dev-lung/1`) Local smoke run of each script on `sample_data/` with QUICK mode
 
 ### Phase 4 — SageMaker training
 - [ ] 4.1 (Optional, see architecture.md §7) Port `sagemaker` module (domain + user profile)
 - [x] 4.2 (module only; schedule + pipeline role come with 4.3) New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
-- [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate → Condition → Register (PendingManualApproval; publishing happens on approval, architecture.md §6.6)
+- [ ] 4.3 (lung built 2026-12-09) `ml/pipeline/pipeline.py`: Prepare (Processing) → Train (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate (Processing) → Register (Processing: PendingManualApproval if the gate passed, else the step fails with the reasons; publishing happens on approval, architecture.md §6.6)
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
 - [ ] 4.7 Automatic retraining (architecture.md §15, [retrain-runbook.md](retrain-runbook.md))
   - [x] 4.7.1 Trigger Lambda: hourly, ≥ 20 new labels per modality → snapshot → start pipeline; waits while a candidate is in review or a pipeline runs (2026-12-08, deployed)
   - [x] 4.7.2 Publish Lambda: `Approved` pipeline package → `models/<modality>/<version>/` + `current.json` (2026-12-08, deployed, verified on real events)
   - [x] 4.7.3 SNS alerts topic + pipeline-failure rule (2026-12-08, deployed; subscribers still to add)
-  - [ ] 4.7.4 Pipeline accepts `FeedbackSnapshotUri` and registers with `source=pipeline`, `modality`, `artifacts_uri` (part of 4.3)
+  - [x] 4.7.4 (lung) Pipeline accepts `FeedbackSnapshotUri` and registers with `source=pipeline`, `modality`, `artifacts_uri` (part of 4.3)
   - [ ] 4.7.5 Move `environments/dev-retrain` into `dev` once the model-distribution branch is merged
 
 ### Phase 4.6 — Automated model-release PRs

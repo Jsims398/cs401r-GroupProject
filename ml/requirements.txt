@@ -1,13 +1,11 @@
-torch>=2.0
-torchvision>=0.15
-numpy>=1.24
-scipy>=1.10
+# Installed by every SageMaker job ON TOP OF the prebuilt PyTorch container (docs/architecture.md §5 C6).
+# No torch / torchvision here: the container's tested PyTorch must not be replaced.
+# Local runs: pip install -r ml/requirements-local.txt
+numpy>=1.24,<3
+scipy>=1.10,<2
 Pillow>=9.0
-matplotlib>=3.7
-wfdb>=4.0
-
-# Optional — ear dataset (Chile RAR archive)
-# rarfile>=4.0
-
-# Optional — ONNX export validation
-# onnx>=1.14
+matplotlib>=3.7,<4
+wfdb>=4.1,<5
+onnx>=1.17,<2
+onnxruntime>=1.20,<2
+boto3>=1.34
