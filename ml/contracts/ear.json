@@ -1,0 +1,25 @@
+{
+  "contract_version": 1,
+  "modality": "ear",
+  "sources": {
+    "ear_chile": {
+      "s3_prefix": "datasets/ear/ear_chile/",
+      "files_sha256": ["00bcf6a1569a0d385da801f8ce403474eaf0dbe6c08f72a0298acceb8e282112"]
+    },
+    "ear_ocasd": {
+      "s3_prefix": "datasets/ear/ear_ocasd/",
+      "files_sha256": ["a46af9c42bddb9b3f75fcbc676e2dc310caa9b986dc9fe26e91efb13afcd7630"]
+    }
+  },
+  "classes": ["AOM", "Cerumen", "COM", "Myringosclerosis", "Normal"],
+  "app_labels": {"AOM": "AOM", "Cerumen": "Cerumen", "COM": "COM", "Myringosclerosis": "Myringosclerosis", "Normal": "Normal"},
+  "expected_counts": {
+    "total": 1380,
+    "per_class": {"AOM": 100, "Cerumen": 320, "COM": 320, "Myringosclerosis": 320, "Normal": 320},
+    "tolerance": 0.02,
+    "source": "ear_chile 880 + ear_ocasd 500 images, counted from the download 2026-12-09"
+  },
+  "min_per_class_in_val_and_test": 10,
+  "split": {"by": "image, stratified by class and source (no patient IDs in either dataset)", "train": 0.70, "val": 0.15, "seed": 42},
+  "first_model_floors": {}
+}

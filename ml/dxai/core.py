@@ -414,11 +414,13 @@ def train_model(model, train_loader, val_loader, criterion, device,
         model.train()
         epoch_loss = 0.0
         n_samples = 0
-        for X_batch, y_batch in train_loader:
-            X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+        for batch in train_loader:
+            # (x, y) or (x, y, mask): a mask is passed on to the criterion
+            # (heart's MaskedBCEWithLogitsLoss).
+            X_batch, y_batch, *extra = [t.to(device) for t in batch]
             # set_to_none=True avoids a memset to zero, slightly faster
             optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(X_batch), y_batch)
+            loss = criterion(model(X_batch), y_batch, *extra)
             loss.backward()
             optimizer.step()
             epoch_loss += loss.item() * len(y_batch)
@@ -430,9 +432,9 @@ def train_model(model, train_loader, val_loader, criterion, device,
         val_loss = 0.0
         val_n = 0
         with torch.no_grad():
-            for X_batch, y_batch in val_loader:
-                X_batch, y_batch = X_batch.to(device), y_batch.to(device)
-                val_loss += criterion(model(X_batch), y_batch).item() * len(y_batch)
+            for batch in val_loader:
+                X_batch, y_batch, *extra = [t.to(device) for t in batch]
+                val_loss += criterion(model(X_batch), y_batch, *extra).item() * len(y_batch)
                 val_n += len(y_batch)
         val_losses.append(val_loss / val_n)
         scheduler.step(val_losses[-1])

@@ -35,8 +35,11 @@ class Modality:
     # Dataset folders under s3://<data>/datasets/<modality>/, each mounted at
     # /opt/ml/processing/input/<folder> in Prepare.
     datasets: tuple
-    prepare_args: tuple = ()
+    prepare_args: tuple = ("--input", "/opt/ml/processing/input")
     max_epochs: int = 100
+    # Image modalities read the images themselves in Train and Evaluate (C7): each dataset folder
+    # becomes a training channel next to "data", plus a "pretrained" channel with the ImageNet weights.
+    images: bool = False
     hyperparameters: dict = field(default_factory=dict)
 
 
@@ -47,7 +50,12 @@ MODALITIES = {
         prepare_args=("--input", "/opt/ml/processing/input/icbhi_2017"),
         max_epochs=120,
     ),
+    "heart": Modality(name="heart", datasets=("challenge-2016", "circor_2022"), max_epochs=120),
+    "ear": Modality(name="ear", datasets=("ear_chile", "ear_ocasd"), max_epochs=60, images=True),
+    "skin": Modality(name="skin", datasets=("ham10000",), max_epochs=60, images=True),
 }
+
+PRETRAINED_PREFIX = "code/pretrained/"   # mobilenet_v3_small-047dcff4.pth, staged by scripts/stage-pretrained.sh
 
 
 @dataclass(frozen=True)

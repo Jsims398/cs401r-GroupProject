@@ -30,7 +30,7 @@ def _model_dir(path: Path) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--modality", required=True, choices=["lung"])
+    ap.add_argument("--modality", required=True, choices=["lung", "heart", "ear", "skin"])
     ap.add_argument("--model", required=True, type=Path)
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--output", required=True, type=Path)
@@ -40,9 +40,10 @@ def main() -> None:
     ap.add_argument("--bootstrap-samples", type=int, default=1000)
     ap.add_argument("--region", default=None)
     ap.add_argument("--no-champion", action="store_true", help="local runs without AWS access")
+    ap.add_argument("--images", type=Path, default=None, help="ear/skin: folder holding the dataset folders")
     args = ap.parse_args()
 
-    from evaluation import champion, lung
+    from evaluation import champion
     champion_dir = champion_info = None
     if not args.no_champion:
         import boto3
@@ -55,9 +56,17 @@ def main() -> None:
         else:
             log("no champion: first model of this modality")
 
-    result = lung.evaluate(_model_dir(args.model), args.data, champion_dir, champion_info,
-                           quick=args.quick.lower() == "true", min_improvement=args.min_improvement,
-                           samples=args.bootstrap_samples)
+    kwargs = dict(quick=args.quick.lower() == "true", min_improvement=args.min_improvement,
+                  samples=args.bootstrap_samples)
+    model_dir = _model_dir(args.model)
+    if args.modality in ("ear", "skin"):
+        from evaluation import images
+        result = images.evaluate(args.modality, model_dir, args.data, champion_dir, champion_info,
+                                 images_root=args.images, **kwargs)
+    else:
+        import importlib
+        module = importlib.import_module(f"evaluation.{args.modality}")
+        result = module.evaluate(model_dir, args.data, champion_dir, champion_info, **kwargs)
     write_json(args.output / "evaluation.json", result)
     log(f"wrote {args.output / 'evaluation.json'}")
 

@@ -1,0 +1,27 @@
+{
+  "contract_version": 1,
+  "modality": "heart",
+  "sources": {
+    "challenge-2016": {
+      "s3_prefix": "datasets/heart/challenge-2016/",
+      "files_sha256": ["8c30ff5e6c6e93eee346e3778ce724e8089c6fb0f97b5682e751b06819e1ddc0"]
+    },
+    "circor_2022": {
+      "s3_prefix": "datasets/heart/circor_2022/",
+      "files_sha256": ["86253aa328797b19c0492498bf086aa691812e55f7db6e7ed6595c531b8d911e"]
+    }
+  },
+  "classes": ["normal", "abnormal"],
+  "classes_note": "the audible_abnormal head; has_systolic_murmur and has_diastolic_murmur are labelled for CirCor only",
+  "app_labels": {"normal": "normal", "refer": "abnormal"},
+  "expected_counts": {
+    "total": 6247,
+    "per_class": {"normal": 4966, "abnormal": 1281},
+    "patients": 874,
+    "tolerance": 0.02,
+    "source": "PhysioNet 2016 3240 records (665 abnormal) + CirCor 2022 3007 recordings of 874 patients with Murmur Present/Absent (616 abnormal); counted from the download 2026-12-09"
+  },
+  "min_per_class_in_val_and_test": 10,
+  "split": {"by": "patient (CirCor), recording (PhysioNet)", "train": 0.70, "val": 0.15, "seed": 42},
+  "first_model_floors": {}
+}

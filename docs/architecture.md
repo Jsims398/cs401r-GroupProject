@@ -343,15 +343,15 @@ Each is small, and all keep local runs working.
 | C6 | Split requirements. `ml/requirements.txt` = what the jobs install on top of the container: pinned `onnx`, `onnxruntime`, `scipy`, `wfdb`, `Pillow`, `mlflow`, `sagemaker-mlflow`, and **no `torch`/`torchvision`**. `ml/requirements-local.txt` = `-r requirements.txt` plus `torch`/`torchvision` pinned to the versions in the training container | The prebuilt container installs `requirements.txt` from `source_dir` at start-up. Today's `torch>=2.0` would let pip replace the container's tested PyTorch. Local runs then use the same PyTorch as the jobs |
 | C7 | The image manifests (ear, skin) store paths **relative to the `images` channel**, not `s3://` URIs | The training container reads local files under `/opt/ml/input/data/images/`; locally the same relative paths resolve under `DXAI_DATA_ROOT` |
 
-New entry points (plan tasks 3.3–3.5; lung is built, 2026-12-09). The job entry scripts sit at the
+New entry points (plan tasks 3.3–3.5; all four built, 2026-12-09). The job entry scripts sit at the
 root of `ml/` because SageMaker runs the entry point from the root of `source_dir`; each is a thin
 argparse wrapper around a per-modality module. All run locally with `--quick` (the local data in
 `data/icbhi_2017`, or the synthetic fixture of §8 once it exists):
 
 ```text
-ml/run_prepare.py      → ml/processing/<modality>.py   contract checks (checks.py, D1-D6), splits, arrays, data_card.json
-ml/run_train.py        → ml/training/<modality>.py     SM_CHANNEL_DATA → SM_MODEL_DIR (ONNX, spec, weights, history)
-ml/run_evaluate.py     → ml/evaluation/<modality>.py   candidate vs champion ONNX → evaluation.json (incl. gate decision)
+ml/run_prepare.py      → ml/processing/{lung,heart,images}.py   contract checks (checks.py, D1-D6), splits, arrays or image manifest, data_card.json
+ml/run_train.py        → ml/training/{lung,heart,images}.py     SM_CHANNEL_DATA (+ image channels) → SM_MODEL_DIR (ONNX, spec, weights, history)
+ml/run_evaluate.py     → ml/evaluation/{lung,heart,images}.py   candidate vs champion ONNX → evaluation.json (heart/ear/skin share evaluation/common.py)
 ml/run_register.py     → ml/pipeline/register.py       PendingManualApproval package if the gate passed (§6.5)
 ml/evaluation/gate.py         the gate rule (§6.5) as one pure, unit-tested function
 ml/evaluation/metrics.py      metrics and the paired, patient-wise bootstrap
@@ -376,9 +376,19 @@ against the scripts so hyperparameters match the shipped models (Q4).
 
 ## 6. Pipeline steps in detail
 
-> **Built so far (2026-12-09): lung.** `ai-for-life-dev-lung` has Prepare → Train → Evaluate → Register
-> as described below. Not built yet, and marked where they appear: checkpoint/resume on spot
-> interruption (an interrupted job restarts from epoch 1, acceptable at lung's size), MLflow logging,
+> **Built so far (2026-12-09): all four modalities.** `ai-for-life-dev-{lung,heart,ear,skin}` have
+> Prepare → Train → Evaluate → Register as described below. Local Quick runs of all four passed against
+> their `baseline-1` champions, and full Prepare runs passed every data check (D1–D6) on the real data.
+> Per-modality differences:
+> - **heart:** PhysioNet 2016 + CirCor 2022. Yaseen 2018 (in baseline-1's training data) is not in S3, so
+>   pipeline models train without it. Spectrograms are 157 frames wide (the app's input), not the
+>   library's 153: the 10 s signal is zero-padded to 40960 samples (Q19).
+> - **ear, skin:** Prepare writes an image manifest (C7); Train gets each dataset folder as a channel
+>   next to `data`, plus `pretrained` (`code/pretrained/`, C3); Evaluate mounts the images. The ONNX is
+>   saved as `<name>.onnx` + `<name>.onnx.data`, the layout the app ships.
+>
+> Not built yet, and marked where they appear: checkpoint/resume on spot interruption (an interrupted
+> job restarts from epoch 1), MLflow logging,
 > and `volume_kms_key` (the MLEngineer role has no `kms:CreateGrant`; outputs do use `output_kms_key`).
 > `UseSpot` and `CommitSha` are not parameters: spot is always on, and the commit is fixed per
 > upsert (the pipeline's `git_sha` tag, passed to every job as `DXAI_GIT_SHA`).
@@ -682,6 +692,8 @@ pretrained-weights dependency.
 | Q15 | How many field-test exams per modality before the field test joins the gate (§4.6)? | Group | 50 per modality |
 | Q17 | The dispatch Lambda expects `metrics` as a JSON string in `CustomerMetadataProperties`, but SageMaker rejects `{`, `"` and `,` there. Read metrics from the package's `ModelMetrics` (evaluation.json in S3) instead? | Whoever owns `services/model_release` | Flat `key=value` text; PRs show empty metrics |
 | Q18 | Retraining waits while a candidate is `PendingManualApproval` (shadow PR, trial or promote PR open), so a trial is never superseded by the next automatic run. A trial needs 50–200 labels, so with 20-label triggers, retraining will often wait for trials. OK? | Group | Yes: one candidate per modality at a time |
+| Q19 | The heart model's input is `[1, 2, 64, 157]` (spec and baseline-1's ONNX, whose time axis is fixed at 157), but the training library's STFT of a 10 s, 4 kHz recording gives 153 frames. baseline-1 was most likely trained on 153 and exported with a 157-wide dummy input. How does the app compute 157 frames (centred STFT? padding?) | App team | Pipeline pads the signal to 40960 samples, which gives 157 frames with the library's STFT (§6, heart) |
+| Q20 | Yaseen 2018 is in baseline-1's heart training data but not in S3. Upload it (after checking its licence) so pipeline models train on the same sources? | Group | Train without it; recorded in `data_card.json` |
 | Q16 | Sync this repo's Terraform with the copy that was deployed (extra roles, model package groups) | Whoever deployed on 2026-12-04 | No `terraform apply` from this repo until done |
 
 ---

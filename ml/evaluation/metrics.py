@@ -77,3 +77,61 @@ def paired_bootstrap(y_true, pred_a, pred_b, groups, metric_fn, samples: int = 1
         out.update(champion=metric_fn(y_true, pred_b), champion_ci95=interval(b_vals),
                    diff=out["candidate"] - metric_fn(y_true, pred_b), diff_ci95=interval(diffs))
     return out
+
+
+# ---------------------------------------------------------------- binary (heart's audible_abnormal head)
+
+def sensitivity(y_true, prob, threshold: float) -> float:
+    y_true, flagged = np.asarray(y_true) > 0.5, np.asarray(prob) >= threshold
+    return float(flagged[y_true].mean()) if y_true.any() else 0.0
+
+
+def specificity(y_true, prob, threshold: float) -> float:
+    y_true, flagged = np.asarray(y_true) > 0.5, np.asarray(prob) >= threshold
+    return float((~flagged[~y_true]).mean()) if (~y_true).any() else 0.0
+
+
+def roc_auc(y_true, score) -> float:
+    """Probability that a random positive scores above a random negative (ties count half)."""
+    y_true, score = np.asarray(y_true) > 0.5, np.asarray(score, dtype=float)
+    pos, neg = score[y_true], score[~y_true]
+    if not len(pos) or not len(neg):
+        return 0.5
+    order = np.argsort(np.concatenate([pos, neg]), kind="mergesort")
+    ranks = np.empty(len(order))
+    combined = np.concatenate([pos, neg])[order]
+    # average ranks over ties
+    i = 0
+    while i < len(combined):
+        j = i
+        while j + 1 < len(combined) and combined[j + 1] == combined[i]:
+            j += 1
+        ranks[order[i:j + 1]] = (i + j) / 2 + 1
+        i = j + 1
+    return float((ranks[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def heart_metrics(y_abnormal, prob_abnormal, threshold: float) -> dict:
+    return {
+        "sensitivity": sensitivity(y_abnormal, prob_abnormal, threshold),
+        "specificity": specificity(y_abnormal, prob_abnormal, threshold),
+        "roc_auc": roc_auc(y_abnormal, prob_abnormal),
+        "n": int(len(y_abnormal)),
+        "n_abnormal": int((np.asarray(y_abnormal) > 0.5).sum()),
+    }
+
+
+# ---------------------------------------------------------------- multiclass (ear, skin)
+
+def class_recall(y_true, y_pred, cls: int) -> float:
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    rows = y_true == cls
+    return float((y_pred[rows] == cls).mean()) if rows.any() else 0.0
+
+
+def multiclass_metrics(y_true, y_pred, classes, recall_of=()) -> dict:
+    out = {"macro_f1": macro_f1(y_true, y_pred, len(classes)), "accuracy": accuracy(y_true, y_pred)}
+    for name in recall_of:
+        out[f"{name.lower()}_recall"] = class_recall(y_true, y_pred, list(classes).index(name))
+    out["n"] = int(len(y_true))
+    return out

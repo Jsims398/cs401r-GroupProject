@@ -140,21 +140,30 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session):
         disable_profiler=True, debugger_hook_config=False,
     )
     prepared = prepare.properties.ProcessingOutputConfig.Outputs["prepared"].S3Output.S3Uri
-    train = TrainingStep("Train", step_args=estimator.fit({"data": TrainingInput(prepared)}))
+    channels = {"data": TrainingInput(prepared)}
+    if spec.images:
+        channels.update({name: TrainingInput(f"s3://{account.data_bucket}/datasets/{modality}/{name}/")
+                         for name in spec.datasets})
+        channels["pretrained"] = TrainingInput(f"s3://{account.artifacts_bucket}/{config.PRETRAINED_PREFIX}")
+    train = TrainingStep("Train", step_args=estimator.fit(channels))
     model_uri = train.properties.ModelArtifacts.S3ModelArtifacts
 
     # 3. Evaluate: candidate vs champion ONNX, gate decision -> evaluation.json ---------------------
     evaluate = ProcessingStep("Evaluate", step_args=processor(config.EVALUATE_INSTANCE, "evaluate").run(
         code="run_evaluate.py", source_dir=str(source_dir),
         inputs=[ProcessingInput(source=model_uri, destination="/opt/ml/processing/model", input_name="model"),
-                ProcessingInput(source=prepared, destination="/opt/ml/processing/data", input_name="data")],
+                ProcessingInput(source=prepared, destination="/opt/ml/processing/data", input_name="data"),
+                *[ProcessingInput(source=f"s3://{account.data_bucket}/datasets/{modality}/{name}/",
+                                  destination=f"/opt/ml/processing/images/{name}", input_name=f"images-{name}")
+                  for name in (spec.datasets if spec.images else ())]],
         outputs=[ProcessingOutput(output_name="evaluation", source="/opt/ml/processing/evaluation",
                                   destination=evaluation_uri)],
         arguments=["--modality", modality, "--model", "/opt/ml/processing/model",
                    "--data", "/opt/ml/processing/data", "--output", "/opt/ml/processing/evaluation",
                    "--model-group", config.model_group(modality), "--quick", quick,
                    "--min-improvement", min_improvement.to_string(),
-                   "--bootstrap-samples", bootstrap_samples.to_string(), "--region", account.region],
+                   "--bootstrap-samples", bootstrap_samples.to_string(), "--region", account.region,
+                   *(["--images", "/opt/ml/processing/images"] if spec.images else [])],
     ))
 
     # 4. Register: PendingManualApproval if the gate passed; fails the pipeline if it did not --------
