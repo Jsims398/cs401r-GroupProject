@@ -6,6 +6,10 @@
     python ml/pipeline/pipeline.py run      --modality lung --quick   # upsert + start
     python ml/pipeline/pipeline.py describe --modality lung           # recent executions and steps
 
+Training uses spot instances. When spot has no capacity, `run --on-demand` upserts a definition that
+trains on-demand and starts it; an execution keeps the definition it started with, so `upsert` (without
+--on-demand) straight afterwards puts the pipeline back on spot without affecting that run.
+
 Prepare -> Train -> Evaluate -> Register. Every job runs as the MLEngineer role. The code the jobs run
 is `git archive HEAD ml/`, uploaded to s3://<artifacts>/code/<git-sha>/, and the pipeline is tagged
 with that SHA: the pipeline runs whatever was last upserted, so `upsert` and `start` refuse a dirty
@@ -68,7 +72,7 @@ def stage_code(dirty: bool) -> Path:
 
 # ---------------------------------------------------------------- definition
 
-def build(modality: str, code_label: str, source_dir: Path, boto_session):
+def build(modality: str, code_label: str, source_dir: Path, boto_session, spot: bool = True):
     from sagemaker.inputs import TrainingInput
     from sagemaker.processing import ProcessingInput, ProcessingOutput
     from sagemaker.pytorch import PyTorch
@@ -127,12 +131,14 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session):
                    "--region", account.region],
     ))
 
-    # 2. Train (GPU, spot) -------------------------------------------------------------------------
+    # 2. Train (GPU, spot unless built with spot=False) -------------------------------------------
+    # Spot cannot be a pipeline parameter, so on-demand is a different definition (upsert --on-demand).
     estimator = PyTorch(
         entry_point="run_train.py", source_dir=str(source_dir),
         framework_version=config.PYTORCH_VERSION, py_version=config.PY_VERSION,
         role=account.role_arn, instance_count=1, instance_type=train_instance,
-        use_spot_instances=True, max_run=config.MAX_RUN_SECONDS, max_wait=config.MAX_WAIT_SECONDS,
+        use_spot_instances=spot, max_run=config.MAX_RUN_SECONDS,
+        max_wait=config.MAX_WAIT_SECONDS if spot else None,
         output_path=run_uri, code_location=code_uri, output_kms_key=kms_key,
         base_job_name=f"{modality}-train", sagemaker_session=session, environment=env,
         hyperparameters={"modality": modality, "max-epochs": max_epochs, "quick": quick},
@@ -210,7 +216,8 @@ def cmd_upsert(args, session) -> None:
     label, dirty = code_version()
     if dirty and not args.allow_dirty and not args.dry_run:
         sys.exit("ml/ has uncommitted changes: commit them, or pass --allow-dirty")
-    pipeline, account = build(args.modality, label, stage_code(dirty), session)
+    pipeline, account = build(args.modality, label, stage_code(dirty), session, spot=not args.on_demand)
+    capacity = "on-demand" if args.on_demand else "spot"
     definition = json.loads(pipeline.definition())
     if args.dry_run:
         out = Path(args.out or REPO_ROOT / "build" / f"pipeline-{args.modality}.json")
@@ -222,11 +229,13 @@ def cmd_upsert(args, session) -> None:
             print(f"  {step['Name']:<9} {step['Type']:<10} role={step['Arguments'].get('RoleArn')}")
         return
     response = pipeline.upsert(role_arn=account.role_arn,
-                               description=f"{args.modality} training pipeline at {label}",
-                               tags=[{"Key": "git_sha", "Value": label}, {"Key": "modality", "Value": args.modality}])
+                               description=f"{args.modality} training pipeline at {label} ({capacity})",
+                               tags=[{"Key": "git_sha", "Value": label}, {"Key": "modality", "Value": args.modality},
+                                     {"Key": "train_capacity", "Value": capacity}])
     session.client("sagemaker").add_tags(ResourceArn=response["PipelineArn"],
-                                         Tags=[{"Key": "git_sha", "Value": label}])
-    print(f"upserted {response['PipelineArn']} at {label}")
+                                         Tags=[{"Key": "git_sha", "Value": label},
+                                               {"Key": "train_capacity", "Value": capacity}])
+    print(f"upserted {response['PipelineArn']} at {label} ({capacity} training)")
 
 
 def cmd_start(args, session) -> None:
@@ -245,6 +254,8 @@ def cmd_start(args, session) -> None:
         params["FeedbackSnapshotUri"] = args.feedback_uri
     if args.min_improvement is not None:
         params["MinImprovement"] = str(args.min_improvement)
+    if args.train_instance:
+        params["TrainInstanceType"] = args.train_instance
     response = sm.start_pipeline_execution(
         PipelineName=config.pipeline_name(args.modality),
         PipelineExecutionDisplayName=f"{'quick' if args.quick else 'full'}-{label}"[:82],
@@ -276,9 +287,13 @@ def main() -> None:
     ap.add_argument("--region", default=os.environ.get("AWS_REGION", config.REGION))
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--quick", action="store_true", help="start: Quick=true (evaluated, never registered)")
+    ap.add_argument("--on-demand", action="store_true",
+                    help="upsert: train on on-demand instead of spot (for when spot has no capacity); "
+                         "upsert again without it afterwards, since the retrain trigger runs whatever was upserted")
     ap.add_argument("--max-epochs", type=int)
     ap.add_argument("--feedback-uri", default="")
     ap.add_argument("--min-improvement", type=float)
+    ap.add_argument("--train-instance", help=f"start: TrainInstanceType (default {config.TRAIN_INSTANCE})")
     ap.add_argument("--limit", type=int, default=5)
     ap.add_argument("--out", help="dry-run: where to write the definition (default build/pipeline-<m>.json)")
     args = ap.parse_args()
