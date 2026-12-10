@@ -30,6 +30,10 @@ commands in the email.
    `{"sent": true, "trials": 1}` and the digest email arrived in the subscribed inbox.
 5. Retired the shadow. The trial row is `retired`; skin `current.json` is still `2026-12-04`.
 
+The digest as received:
+
+![Daily digest email received from AWS Notifications](img/Email%20proof.png)
+
 The "shadow trial started" and decision emails go through the same topic. They were not sent
 live because they need a SageMaker model approval and a trial of at least 50 labels.
 
