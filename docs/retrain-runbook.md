@@ -88,7 +88,14 @@ admin Lambda errors, the email is "DxAI model publish FAILED" and the lock is re
 Order of first deploy: apply `infrastructure/environments/dev-retrain` FIRST (it creates the
 `<project>-<environment>-ml-alerts` topic, which `dev` looks up by name), then `infrastructure/environments/dev`
 (it creates model-admin). Shadow-mode publishing needs model-admin only at runtime, not at apply time; the
-publish role is only allowed to invoke `<project>-<environment>-model-admin`.
+publish role is only allowed to invoke `<project>-<environment>-model-admin`. See
+[model-shadow-ops.md](model-shadow-ops.md) section 1 for the fresh-account bootstrap and for applying the two
+stacks back to back.
+
+Known limit: shadow mode calls `publish_shadow` first and `update_model_package` after. If `update_model_package`
+fails after `publish_shadow` succeeded and the publish is retried, the retry burns a new version number and
+supersedes the shadow that was just started (harmless while the new trial has no labels, but it leaves an
+orphan bundle).
 
 ## Publishing and rollback
 

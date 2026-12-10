@@ -13,6 +13,20 @@ using the emailed counts. Nothing is promoted or retired automatically.
 Shadow-mode publishing needs model-admin only at runtime, not at apply time. Subscribe your
 address with `alert_emails` in the dev-retrain tfvars and confirm the subscription email.
 
+**Apply the two stacks back to back.** Applying dev-retrain switches the live `PUBLISH_MODE` to `shadow`
+(the new default). Until `dev` is applied, the `model-admin` Lambda does not exist, so an Approved package in
+that window fails with "publish FAILED" and burns a version number. Either run the two applies one right
+after the other, or set `publish_mode = "stage"` for the first dev-retrain apply and switch it to `shadow`
+after `dev` is applied.
+
+**Fresh account (neither stack exists yet).** The stacks look each other up: dev-retrain reads dev's KMS
+key and buckets, and dev reads dev-retrain's `ml-alerts` topic. Bootstrap with targeted applies:
+
+1. In `environments/dev`: `terraform apply -target=module.kms -target=module.data_bucket -target=module.artifacts_bucket`
+   (check the module names with `terraform state list` or main.tf).
+2. In `environments/dev-retrain`: a full apply (use `publish_mode = "stage"` until dev is complete).
+3. In `environments/dev`: a full apply, then set `publish_mode = "shadow"` in dev-retrain and apply it again.
+
 ## 2. The emails
 
 | Subject | Meaning |
@@ -90,6 +104,13 @@ Phones check once a day.
 - **--rollback:** `current.json` is rewritten with a fresh `publishedAt`, so phones accept the
   downgrade on the next daily check.
 
+### Closed shadows and late labels
+
+When a shadow is promoted, retired or superseded, model-admin also writes a tombstone row
+(`pair = ~closed#<shadow version>`, status `promoted`/`retired`/`superseded`) in the trials table. A label that
+arrives later for that shadow is stored but not counted and cannot open a new trial. Ignore these rows when you
+list the table by hand; the digest does.
+
 ## 5. Troubleshooting
 
 **Promote or retire fails with "no shadow running", but the trial rows still show open.**
@@ -101,7 +122,7 @@ Fix the rows by hand. For every row of the trials table (`<prefix>-shadow-trials
 ```bash
 aws dynamodb update-item --table-name <prefix>-shadow-trials \
   --key '{"modality":{"S":"<modality>"},"pair":{"S":"<current>#<version>"}}' \
-  --update-expression 'SET #s = :new' \
+  --update-expression 'SET #s = :new'   --condition-expression 'attribute_exists(pair)' \
   --expression-attribute-names '{"#s":"status"}' \
   --expression-attribute-values '{":new":{"S":"promoted"}}'     # or "retired"
 ```

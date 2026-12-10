@@ -330,7 +330,7 @@ def test_publish_mode_shadow_is_accepted_by_default_deps(monkeypatch): ...
 - [ ] **Step 4:** Implement publish.py + Terraform. Update the module docstring (modes list) and `docs/retrain-runbook.md`.
 - [ ] **Step 5:** `make test` and `make fmt validate check-names` → PASS (validate covers `dev-retrain`).
 - [ ] **Step 6:** Commit `feat: publish approved models as shadow trials`.
-- **USER STEP (real AWS, later):** apply `environments/dev` (creates `model-admin`) **before** applying `environments/dev-retrain` with `publish_mode = "shadow"`. Tell Joey publish.py and his module changed.
+- **USER STEP (real AWS, later):** apply `environments/dev` (creates `model-admin`) **before** applying `environments/dev-retrain` with `publish_mode = "shadow"`. (SUPERSEDED by the ruling: apply dev-retrain first, then dev; see docs/model-shadow-ops.md section 1.) Tell Joey publish.py and his module changed.
 
 ---
 
@@ -434,4 +434,4 @@ No code. Uses app `main` (414049b or later) built with Android Studio's JDK (`JA
 - [ ] **Step 8:** Publish shadow `2026-12-10`, Check (installs), `--retire skin 2026-12-10`, Check → shadow cleared.
 - [ ] **Step 9:** Write `docs/evidence/shadow-ota-phone.md`; commit `docs: phone end-to-end evidence for OTA shadow release`.
 
-**USER STEPS (real AWS, not run here):** `terraform apply` in `environments/dev`, then in `environments/dev-retrain` with `publish_mode = "shadow"` and `alert_emails` set; confirm the SNS subscription email; publish a real shadow with `publish-model.sh --slot shadow`; tell the teammate their `model_dist` code now has slots (their branch should rebase on this one).
+**USER STEPS (real AWS, not run here):** (apply order superseded: dev-retrain first, then dev, see docs/model-shadow-ops.md section 1) `terraform apply` in `environments/dev`, then in `environments/dev-retrain` with `publish_mode = "shadow"` and `alert_emails` set; confirm the SNS subscription email; publish a real shadow with `publish-model.sh --slot shadow`; tell the teammate their `model_dist` code now has slots (their branch should rebase on this one).

@@ -250,7 +250,7 @@ Nothing about the upload path needs to be written from scratch. The module inven
 | `kms` | `infrastructure/modules/kms` | CMK used for bucket default encryption and DynamoDB SSE |
 | `ingest_api` | `infrastructure/modules/ingest_api` | The whole API: 3 Lambdas, 2 DynamoDB tables, REST API, routes, deployment/stage, API key, usage plan, IAM. Also serves model distribution: `POST /v1/models/{modality}/latest` ([handoff](model-distribution-handoff.md)) |
 | `iam` | `infrastructure/modules/iam` | Human/ML roles (not used by the ingest path) |
-| `model_release` | `infrastructure/modules/model_release` | Earlier-phase GitHub token secret + OIDC role; no longer used by the label route (decisions go out as an SNS alert) |
+| `model_release` | `infrastructure/modules/model_release` | Earlier-phase GitHub token secret + OIDC role; the label route no longer uses it (decisions go out as an SNS alert), but its dispatch Lambda is still deployed and still fires on every `PendingManualApproval` package until a follow-up removes it |
 
 ### 2.1 `ingest_api` resource-by-resource
 
