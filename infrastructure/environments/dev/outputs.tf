@@ -128,3 +128,13 @@ output "trial_digest_function_name" {
   description = "Daily trial digest Lambda"
   value       = module.ingest_api.trial_digest_function_name
 }
+
+output "loki_auth_secret_arn" {
+  description = "Secret for Loki credentials; set its value by hand"
+  value       = module.observability.loki_auth_secret_arn
+}
+
+output "shipped_log_groups" {
+  description = "Log groups shipped to Loki"
+  value       = module.observability.shipped_log_groups
+}

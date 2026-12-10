@@ -107,3 +107,9 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "access_log_group_arn" {
+  description = "CloudWatch log group ARN for API Gateway access logs (from the observability module). Empty = off."
+  type        = string
+  default     = ""
+}

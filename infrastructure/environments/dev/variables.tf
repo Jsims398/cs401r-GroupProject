@@ -93,3 +93,27 @@ variable "trial_p_max" {
   type        = number
   default     = 0.05
 }
+
+variable "loki_url" {
+  description = "Grafana Loki base URL for log shipping (no /loki/api/v1/push). Empty = logs are not shipped."
+  type        = string
+  default     = ""
+}
+
+variable "loki_auth_enabled" {
+  description = "Send the credentials stored in the <prefix>/loki-auth secret with each push"
+  type        = bool
+  default     = false
+}
+
+variable "manage_sagemaker_log_groups" {
+  description = "Create /aws/sagemaker/{TrainingJobs,ProcessingJobs}; leave false if any SageMaker job has already run in this region"
+  type        = bool
+  default     = false
+}
+
+variable "extra_log_group_names" {
+  description = "More existing log groups to ship, e.g. dev-retrain Lambdas and Glue job logs"
+  type        = list(string)
+  default     = []
+}
