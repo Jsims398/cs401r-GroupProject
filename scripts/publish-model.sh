@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # publish-model.sh — publish a retrained model bundle and point the app at it.
 #
-#   publish-model.sh <modality> <source-dir|bundle.tar.bz2> [version]
+#   publish-model.sh [--slot current|shadow] <modality> <source-dir|bundle.tar.bz2> [version]
 #   publish-model.sh --rollback <modality> <version>
+#   publish-model.sh --promote <modality> <version>     shadow becomes the current model
+#   publish-model.sh --retire  <modality> <version>     drop the running shadow
 #
-# Writes two things to the artifacts bucket:
+# --slot shadow uploads the bundle and publish.json but does NOT touch current.json; it then
+# asks the model-admin Lambda to open a shadow trial. --promote/--retire only invoke that
+# Lambda. Its name comes from the Terraform output model_admin_function_name, or set
+# ADMIN_FUNCTION. Set AWS_ENDPOINT_URL to aim every call at LocalStack.
+#
+# Writes (publish) to the artifacts bucket:
 #   models/<modality>/<version>/<modality>-<version>.tar.bz2   the bundle
 #   models/<modality>/<version>/publish.json                   the publish record
 #   models/<modality>/current.json                             the pointer the Lambda serves
@@ -19,6 +26,7 @@ set -euo pipefail
 MODALITIES="heart lung ear skin"
 ENV_DIR="${ENV_DIR:-infrastructure/environments/dev}"
 REGION="${AWS_REGION:-us-east-2}"
+SLOT="current"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
@@ -62,6 +70,57 @@ print(json.dumps(pointer, indent=2))
 PY
 }
 
+# ── model-admin Lambda: promote / retire / publish_shadow ─────────────────────
+admin_function() {
+  local fn="${ADMIN_FUNCTION:-}"
+  [ -n "$fn" ] || fn=$(terraform -chdir="$ENV_DIR" output -raw model_admin_function_name 2>/dev/null || true)
+  [ -n "$fn" ] || die "could not resolve the model-admin function (set ADMIN_FUNCTION)"
+  echo "$fn"
+}
+
+# invoke_admin <action> <modality> <version>: prints the Lambda's JSON result; exits 1 on refusal.
+invoke_admin() {
+  local fn payload meta out
+  fn=$(admin_function)
+  payload=$(python3 -c 'import json,sys; print(json.dumps({"action": sys.argv[1], "modality": sys.argv[2], "version": sys.argv[3]}))' "$1" "$2" "$3")
+  out=$(mktemp)
+  meta=$(aws lambda invoke --region "$REGION" --function-name "$fn"     --cli-binary-format raw-in-base64-out --payload "$payload" "$out")     || { rm -f "$out"; die "could not invoke $fn"; }
+  python3 - "$out" "$meta" <<'PY' || { rm -f "$out"; exit 1; }
+import json, sys
+out, meta = sys.argv[1], json.loads(sys.argv[2])
+try:
+    body = json.load(open(out))
+except ValueError:
+    body = None
+if meta.get("FunctionError"):
+    msg = body.get("errorMessage") if isinstance(body, dict) else body
+    print("ERROR: model-admin refused: %s" % (msg or "unknown error"), file=sys.stderr)
+    sys.exit(1)
+print(json.dumps(body, indent=2))
+if not (isinstance(body, dict) and body.get("ok") is True):
+    print("ERROR: model-admin did not return ok", file=sys.stderr)
+    sys.exit(1)
+PY
+  rm -f "$out"
+}
+
+# ── argument parsing ──────────────────────────────────────────────────────────
+case "${1:-}" in
+  --promote|--retire)
+    ACTION="${1#--}"
+    MODALITY="${2:?usage: $1 <modality> <version>}"
+    VERSION="${3:?usage: $1 <modality> <version>}"
+    check_modality "$MODALITY"
+    invoke_admin "$ACTION" "$MODALITY" "$VERSION"
+    exit 0
+    ;;
+  --slot)
+    SLOT="${2:?usage: --slot current|shadow <modality> <src> [version]}"
+    case "$SLOT" in current|shadow) ;; *) die "--slot must be current or shadow (got '$SLOT')" ;; esac
+    shift 2
+    ;;
+esac
+
 BUCKET=$(bucket "$(terraform -chdir="$ENV_DIR" output -raw artifacts_bucket_name 2>/dev/null || echo "${ARTIFACTS_BUCKET:-}")")
 [ -n "$BUCKET" ] || die "could not resolve the artifacts bucket (set ARTIFACTS_BUCKET)"
 echo "bucket: $BUCKET   region: $REGION"
@@ -84,7 +143,7 @@ if [ "${1:-}" = "--rollback" ]; then
 fi
 
 # ── publish ───────────────────────────────────────────────────────────────────
-MODALITY="${1:?usage: publish-model.sh <modality> <source-dir|bundle.tar.bz2> [version]}"
+MODALITY="${1:?usage: publish-model.sh [--slot current|shadow] <modality> <source-dir|bundle.tar.bz2> [version]}"
 SRC="${2:?usage: publish-model.sh <modality> <source-dir|bundle.tar.bz2> [version]}"
 VERSION="${3:-$(date -u +%Y-%m-%d)}"
 check_modality "$MODALITY"
@@ -158,10 +217,15 @@ echo "files    : $(echo "$FILES" | tr '\n' ' ')"
 
 put "$WORK/$BUNDLE" "models/$MODALITY/$VERSION/$BUNDLE"
 put "$WORK/publish.json" "models/$MODALITY/$VERSION/publish.json"
-write_pointer "$MODALITY" "$VERSION" "$(now_ms)" >/dev/null
-put "$WORK/current.json" "models/$MODALITY/current.json"
 
 echo
 echo "published $MODALITY $VERSION"
 echo "  s3://$BUCKET/models/$MODALITY/$VERSION/$BUNDLE"
-echo "  s3://$BUCKET/models/$MODALITY/current.json  (pointer)"
+if [ "$SLOT" = "shadow" ]; then
+  echo "opening shadow trial (current.json untouched)"
+  invoke_admin publish_shadow "$MODALITY" "$VERSION"
+else
+  write_pointer "$MODALITY" "$VERSION" "$(now_ms)" >/dev/null
+  put "$WORK/current.json" "models/$MODALITY/current.json"
+  echo "  s3://$BUCKET/models/$MODALITY/current.json  (pointer)"
+fi

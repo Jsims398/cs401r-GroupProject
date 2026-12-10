@@ -2,4 +2,4 @@
 # alert_emails = ["you@example.com", "teammate@example.com"]   # each address must confirm the subscription
 # retrain_threshold = 20
 # publish_mode = "shadow"                                       # shadow | pointer | stage | off
-# model_admin_function_name = "ai-for-life-dev-model-admin"   # default: <project>-<environment>-model-admin; apply environments/dev first
+# model_admin_function_name = "ai-for-life-dev-model-admin"   # default: <project>-<environment>-model-admin; apply this env (dev-retrain) BEFORE environments/dev; model-admin is needed only at runtime

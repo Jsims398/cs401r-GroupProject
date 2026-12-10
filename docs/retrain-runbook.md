@@ -85,8 +85,10 @@ the trials it replaces. The email "DxAI shadow trial started: <m> <v>" lists the
 two commands for the end of the trial (`promote` makes it the current model, `retire` drops it). If the
 admin Lambda errors, the email is "DxAI model publish FAILED" and the lock is released, so a retry can run.
 
-Order of first deploy: apply `infrastructure/environments/dev` first (it creates model-admin), then
-`dev-retrain`; the publish role is only allowed to invoke `<project>-<environment>-model-admin`.
+Order of first deploy: apply `infrastructure/environments/dev-retrain` FIRST (it creates the
+`<project>-<environment>-ml-alerts` topic, which `dev` looks up by name), then `infrastructure/environments/dev`
+(it creates model-admin). Shadow-mode publishing needs model-admin only at runtime, not at apply time; the
+publish role is only allowed to invoke `<project>-<environment>-model-admin`.
 
 ## Publishing and rollback
 

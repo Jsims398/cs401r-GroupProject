@@ -250,7 +250,7 @@ Nothing about the upload path needs to be written from scratch. The module inven
 | `kms` | `infrastructure/modules/kms` | CMK used for bucket default encryption and DynamoDB SSE |
 | `ingest_api` | `infrastructure/modules/ingest_api` | The whole API: 3 Lambdas, 2 DynamoDB tables, REST API, routes, deployment/stage, API key, usage plan, IAM. Also serves model distribution: `POST /v1/models/{modality}/latest` ([handoff](model-distribution-handoff.md)) |
 | `iam` | `infrastructure/modules/iam` | Human/ML roles (not used by the ingest path) |
-| `model_release` | `infrastructure/modules/model_release` | Supplies the GitHub token secret ARN + OIDC role that the label route and workflows use |
+| `model_release` | `infrastructure/modules/model_release` | Earlier-phase GitHub token secret + OIDC role; no longer used by the label route (decisions go out as an SNS alert) |
 
 ### 2.1 `ingest_api` resource-by-resource
 
@@ -260,7 +260,7 @@ Nothing about the upload path needs to be written from scratch. The module inven
 - `<prefix>-shadow-trials` — PK `modality`, SK `pair` (`"<current>#<shadow>"`). Counter
   row per model version pair, with a `status` state machine (`open` → `decided` →
   `promoted|retired`, any → `superseded`) and a conditional update as the race guard so
-  exactly one dispatch fires.
+  exactly one alert fires.
 - Both `PAY_PER_REQUEST`, SSE with the project CMK, PITR on in dev (`enable_pitr`).
 
 **Lambdas** (both Python 3.12, code = one zip of `services/` built by
@@ -268,7 +268,7 @@ Nothing about the upload path needs to be written from scratch. The module inven
 
 | Function | Handler | Timeout | Env |
 |---|---|---|---|
-| `<prefix>-ingest` | `ingest.handler.handler` | 25 s | `DATA_BUCKET`, `OUTCOMES_TABLE`, `TRIALS_TABLE`, `N_MIN`, `N_MAX`, `P_MAX`, `GITHUB_REPO`, `GITHUB_TOKEN_SECRET_ARN`, `GITHUB_API_URL`, `S3_ENDPOINT_URL` |
+| `<prefix>-ingest` | `ingest.handler.handler` | 25 s | `DATA_BUCKET`, `OUTCOMES_TABLE`, `TRIALS_TABLE`, `N_MIN`, `N_MAX`, `P_MAX`, `ALERT_TOPIC_ARN`, `MODEL_ADMIN_FUNCTION`, `S3_ENDPOINT_URL` |
 | `<prefix>-trial-admin` | `shadow_trials.admin.handler` | 15 s | `TRIALS_TABLE` |
 
 The 25 s timeout is deliberate: under the 29 s API Gateway integration limit, with the
@@ -284,7 +284,7 @@ boundary, so read it rather than trusting a summary:
   `/complete` probe into a permanent failure instead of a proper 404.
 - `kms:GenerateDataKey`, `kms:Encrypt`, `kms:Decrypt` on the project CMK
 - DynamoDB item actions on both tables + the GSI
-- `secretsmanager:GetSecretValue` on the GitHub token secret only
+- `sns:Publish` on the alerts topic only (no secrets access, no Lambda invoke)
 - Logs scoped to its own log group
 
 **API Gateway**
@@ -308,7 +308,7 @@ boundary, so read it rather than trusting a summary:
 | `services/ingest/handler.py` | API Gateway proxy entry. Routes on `event["resource"]`, parses JSON, maps exceptions → `400/404/409/413/503/500`. Module-level `_deps` cache keeps the boto3 client warm across invocations. Generic `except` logs the stack but returns `{"error":"internal error"}` so nothing leaks. |
 | `services/ingest/validation.py` | All boundary validation; messages are written to be safe to return to the client. Also owns `validate_exam_id`, used to build S3 keys, so traversal is rejected before it can matter. |
 | `services/ingest/uploads.py` | `create_upload` (write `metadata.json`, mint presigned POSTs) and `complete_upload` (find modality, write `_complete`). |
-| `services/ingest/labels.py` | `POST /exams/{examId}/label`: always writes `app-uploads/labeled/<m>/<examId>/label.json`, then scores the shadow trial and dispatches. `reopen()` on dispatch failure so a row is never stuck `decided`. |
+| `services/ingest/labels.py` | `POST /exams/{examId}/label`: always writes `app-uploads/labeled/<m>/<examId>/label.json`, then scores the shadow trial and, when it decides, emails the engineer via SNS. `reopen()` on alert failure so a row is never stuck `decided`. |
 | `services/ingest/errors.py` | HTTP-mapped exception types. |
 | `services/shadow_trials/*` | Pure scoring (McNemar exact), store (transactions, conditional updates), admin actions. |
 
@@ -333,10 +333,10 @@ virtual-hosted presigned POSTs; file POST → 204; `/complete` → 200; objects 
 - Terraform ≥ 1.5, AWS CLI v2, credentials allowed to create S3/DynamoDB/Lambda/IAM/KMS/
   API Gateway/Secrets Manager.
 - `make check` green locally (`make venv` first for the pytest deps).
-- `github_repo` in `terraform.tfvars` must be the **real** app repo
-  (`Jsims398/cs401r-android-app` is the current example value). The Lambda role trusts that
-  repo for the shadow-trial workflows; get it wrong and `model-promote` dispatches go
-  nowhere.
+- The alerts topic `<project>-<environment>-ml-alerts` comes from `environments/dev-retrain`,
+  so apply that first. The ingest Lambda reads its ARN as `ALERT_TOPIC_ARN` and is told the
+  model-admin function name as `MODEL_ADMIN_FUNCTION`, which it prints in the decision email.
+  Subscribe the engineer's address(es) to the topic and confirm the subscription email.
 
 ### 3.2 Deploy
 
@@ -347,25 +347,24 @@ bash scripts/bootstrap-state.sh            # state bucket + lock table, writes b
 cd infrastructure/environments/dev
 cp terraform.tfvars.example terraform.tfvars
 terraform init
+# apply environments/dev-retrain FIRST (creates the ml-alerts SNS topic that dev looks up)
 terraform plan                             # ~66 resources: vpc, kms, 2 buckets, iam,
                                            # ml_pipeline, model_release, ingest_api
 terraform apply
 ```
 
 The plan will also create the SageMaker/model-release pieces from earlier phases. That is
-expected — `ingest_api` consumes `model_release.dispatch_token_secret_arn`, so the label
-route cannot be deployed in isolation without also deploying the secret it reads.
+expected; the label route no longer reads the GitHub token secret.
 
-### 3.3 Store the GitHub token
+### 3.3 Subscribe to the trial alert (replaces the GitHub token)
 
-`ingest_api` gets the secret **ARN** from `model_release`; the secret is created empty.
-The label route 500s until you fill it:
-
-```bash
-aws secretsmanager put-secret-value \
-  --secret-id "$(terraform output -raw dispatch_token_secret_arn)" \
-  --secret-string '<fine-grained token, Contents+PR read/write, that repo only>'
-```
+When a shadow trial reaches a decision, the label route publishes one email to the SNS topic
+`<project>-<environment>-ml-alerts` (created by `environments/dev-retrain`; the ingest Lambda
+gets it as `ALERT_TOPIC_ARN`). The email carries the counts, the p-value and the exact
+`aws lambda invoke` command for `MODEL_ADMIN_FUNCTION`. Nothing is promoted or retired
+automatically. Add recipients with `alert_emails` in the dev-retrain tfvars, then confirm each
+subscription email. No GitHub token or dispatch is involved; see
+[model-shadow-ops.md](model-shadow-ops.md) for what to do with the email.
 
 ### 3.4 Wire the phone
 
@@ -664,7 +663,7 @@ pennies per hundred exams.
 In dependency order:
 
 1. ~~Deploy dev~~ — **done 2026-12-04**, 84 resources in us-east-2. Remaining setup step:
-   store the GitHub token (§3.3) before a shadow trial can reach a decision.
+   subscribe to the alerts topic (§3.3) so a shadow trial's decision email reaches you.
 2. **Add API logging + alarms** (§4.2) — one Terraform change, and it is what you will wish
    you had while debugging the first real phone.
 3. **Add the finalize pipeline** (§4.3) — S3 → SQS(+DLQ) → Lambda, metadata/manifest

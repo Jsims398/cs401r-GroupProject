@@ -272,8 +272,9 @@ downgrade reaches phones.
    and I will add a separate integer the data team must bump.
 2. **Network policy** — allow the download on metered connections, or Wi-Fi only (the
    nightly upload job also requires charging)? Bundles are a few MB.
-3. **Shadow slot** — should the update worker also refresh `ModelSlot.Shadow` when a shadow
-   is published, or is that a later phase?
+3. **Shadow slot** — ANSWERED: done. A shadow is published with `publish-model.sh --slot shadow`
+   (or automatically by the retrain publish Lambda) and the update worker refreshes
+   `ModelSlot.Shadow`. See [model-shadow-ops.md](model-shadow-ops.md) for the engineer runbook.
 4. **Do you want the version visible** in the UI, or silent background updates?
 5. **Bundle naming** — currently `<modality>-<version>.tar.bz2` inside
    `models/<modality>/<version>/`. Fine?
