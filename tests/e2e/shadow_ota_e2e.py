@@ -6,8 +6,10 @@ shims that scripts/publish-model.sh needs. The API key and presigned URLs are ne
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import uuid
 
@@ -68,6 +70,19 @@ def trial_status(trials, pair: str):
     return trials.get_item(Key={"modality": "skin", "pair": pair}, ConsistentRead=True).get("Item", {}).get("status")
 
 
+def variant(src: str, newlines: int) -> str:
+    """Copy of the model folder with `newlines` extra newlines at the end of the spec JSON.
+
+    Same model, different bundle bytes: model-admin refuses a shadow identical to current.
+    """
+    dst = tempfile.mkdtemp(prefix="e2e-skin-")
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    spec = next(f for f in os.listdir(dst) if f.endswith("_spec.json"))
+    with open(os.path.join(dst, spec), "a", encoding="utf-8") as f:
+        f.write(chr(10) * newlines)
+    return dst
+
+
 def main():
     api_key = os.environ["API_KEY"]
     api_id, bucket = os.environ["E2E_API_ID"], os.environ["E2E_ARTIFACTS_BUCKET"]
@@ -86,7 +101,7 @@ def main():
 
     print("== 1. publish skin current and shadow ==")
     run_publish("skin", src, CURRENT_V)
-    run_publish("--slot", "shadow", "skin", src, SHADOW_V)
+    run_publish("--slot", "shadow", "skin", variant(src, 1), SHADOW_V)
     check(trial_status(trials, PAIR) is None, "no trial row yet (rows are created by the first label)")
 
     print("== 2. manifests over HTTPS API Gateway ==")
@@ -126,7 +141,7 @@ def main():
     check(trial_status(trials, PAIR) == "promoted", f"trial row {PAIR} is {trial_status(trials, PAIR)}")
 
     print("== 6. publish another shadow and retire it ==")
-    run_publish("--slot", "shadow", "skin", src, RETIRE_V)
+    run_publish("--slot", "shadow", "skin", variant(src, 2), RETIRE_V)
     status, body = manifest(base, {"slot": "shadow"}, api_key)
     check(status == 200 and body["version"] == RETIRE_V, f"shadow {RETIRE_V} is served")
     check(post_labels(base, api_key, SHADOW_V, RETIRE_V, 1) == ["open"], "one label opens the trial row (still open)")

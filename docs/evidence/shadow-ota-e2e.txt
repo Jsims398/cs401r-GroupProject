@@ -1,5 +1,5 @@
 == AI for Life - OTA shadow release e2e (LocalStack) ==
-date: 2026-12-10T05:36:58Z
+date: 2026-12-10T16:41:56Z
 thresholds: n_min=6 n_max=10 p_max=0.05 (environments/local)
 
 == 0. reset skin state and subscribe the test queue ==
