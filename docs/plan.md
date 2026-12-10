@@ -14,6 +14,7 @@ models on SageMaker, publishing them as ONNX for the Android app.
 | Model output | ONNX artifacts in S3 (no hosted endpoint) |
 | Training | SageMaker Training Jobs (prebuilt PyTorch container), orchestrated by SageMaker Pipelines |
 | Environments | `local` (LocalStack) and `dev` (real AWS) |
+| Region | **us-east-2** for `dev`: the group account's organization SCP denies most services elsewhere (`local` stays us-east-1; LocalStack ignores region) |
 | App repo | Group copy of `quinnsnell/DxAI-Android`: **`Jsims398/cs401r-android-app`** (local: `C:\Users\Jared\Documents\Repos\ML-Devops\GroupProject\cs401r-android-app`). Receives model-update PRs now; API client later. |
 | Model release | Improved model → **automated PR** to the app fork; human merge = approval |
 
@@ -128,25 +129,37 @@ Conventions carried over from `cs401r-jsims1`:
 - [ ] 1.6 **USER STEP** — first real `terraform apply` in dev (see `docs/model-release-runbook.md`) (needs `bootstrap-state.sh` + AWS credentials) — costs ≈ $1/month (KMS key) while empty
 
 ### Phase 2 — Manual data upload
-- [ ] 2.1 `scripts/upload-datasets.sh` — `aws s3 sync` of the 6 datasets (excludes `hmnist_*.csv`, caches)
-- [ ] 2.2 `scripts/seed-baseline-models.sh` — group app repo (`cs401r-android-app`) `assets/models/*` → `models/baseline/` (skip heart `.onnx.data`)
-- [ ] 2.3 `scripts/upload-app-export.sh` — unzip app export, validate `metadata.json`, upload to `app-uploads/raw/<modality>/<examId>/`
-- [ ] 2.4 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
+- [ ] 2.1 Datasets from public sources (see [architecture.md](architecture.md) §4.1–4.2)
+  - [x] 2.1a `scripts/fetch_public_datasets.py` — download + unpack into `data/<source>/` with `_source.json` (2026-12-04)
+  - [x] 2.1b `ml/datasets/manifest.py` + `scripts/upload-datasets.sh` (manifest written last, never deletes) + `scripts/stage-pretrained.sh`
+  - [x] 2.1c Stage all sources locally (2026-12-04: all 6 required sources; Yaseen optional and not fetched)
+  - [x] 2.1d Upload to S3 — all 6 sources, manifests verified (2026-12-04)
+- [x] 2.2 `scripts/register-baseline.py` — done 2026-12-07: `ai-for-life-dev-{heart,lung,ear,skin}` version 1, Approved. Registers the app's live `baseline-1` model per modality as an Approved package (the first champion; architecture.md §6.4, §14). Replaces the dropped `seed-baseline-models.sh`
+- [x] 2.3 Labelled-exam snapshots: `services/retrain/feedback.py`, run by the retrain trigger (4.7) → `datasets/<modality>/app_feedback/<ts>/` (architecture.md §4.6)
+- [ ] 2.4 `scripts/upload-app-export.sh` — unzip app export, validate `metadata.json`, upload to `app-uploads/raw/<modality>/<examId>/`
+- [ ] 2.5 `docs/data-handling.md` — PHI-like handling rules, labeling workflow (`raw/` → `labeled/`)
 
 ### Phase 3 — Port ML code
 - [x] 3.1 Copy files per the list below into `ml/` and `sample_data/` (done 2026-11-05; provenance in `ml/SOURCES.md`; all `dxai` modules import OK)
-- [ ] 3.2 Replace hardcoded paths (`core.py:17` `PROJECT_ROOT`, cache paths, export paths) with env vars: `SM_CHANNEL_<NAME>`, `SM_MODEL_DIR`, `SM_OUTPUT_DATA_DIR`, falling back to local defaults
-- [ ] 3.3 Extract `train_<modality>.py` from `DxAI.ipynb` cells 2–11 (argparse hyperparams; heart needs the masked-BCE loop from cell 2)
-- [ ] 3.4 `evaluate.py` → `evaluation.json` (heart: sensitivity/specificity @0.35; lung: 4-class confusion; ear/skin: accuracy, macro-F1)
-- [ ] 3.5 Export step writes `.onnx`, `.onnx.data`, `_spec.json` matching `HANDOFF.md` contract
-- [ ] 3.6 Local smoke run of each script on `sample_data/` with QUICK mode
+- [x] 3.2 (all four: `DXAI_*` env vars in `core.py`, `cache_path=None` in `load_lung_spectrograms`) Replace hardcoded paths (`core.py:17` `PROJECT_ROOT`, cache paths, export paths) with env vars: `SM_CHANNEL_<NAME>`, `SM_MODEL_DIR`, `SM_OUTPUT_DATA_DIR`, falling back to local defaults
+- [x] 3.3 (`ml/training/{lung,heart,images}.py` + `ml/run_train.py`; heart's masked loss via `train_model` 3-tuples, C4) Extract `train_<modality>.py` from `DxAI.ipynb` cells 2–11 (argparse hyperparams; heart needs the masked-BCE loop from cell 2)
+- [x] 3.4 (`ml/evaluation/{lung,heart,images,common}.py` + `ml/run_evaluate.py`; metrics per architecture.md §6.4, paired group bootstrap vs the registry champion) `evaluate.py` → `evaluation.json` (heart: sensitivity/specificity @0.35; lung: 4-class confusion; ear/skin: accuracy, macro-F1)
+- [x] 3.5 (all four; ear/skin re-saved as `.onnx` + `.onnx.data` like the shipped models; legacy exporter pinned with `dynamo=False` so newer PyTorch still writes one self-contained `.onnx`) Export step writes `.onnx`, `.onnx.data`, `_spec.json` matching `HANDOFF.md` contract
+- [x] 3.6 (2026-12-09, all four: Quick prepare → train → evaluate on `data/` against each `ai-for-life-dev-<m>/1`; full Prepare passes D1–D6 for heart, ear, skin) Local smoke run of each script on `sample_data/` with QUICK mode
 
 ### Phase 4 — SageMaker training
-- [ ] 4.1 Port `sagemaker` module (domain + user profile)
+- [ ] 4.1 (Optional, see architecture.md §7) Port `sagemaker` module (domain + user profile)
 - [x] 4.2 (module only; schedule + pipeline role come with 4.3) New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
-- [ ] 4.3 `ml/pipeline/pipeline.py`: Processing → Training (ml.m5.large for audio, ml.g4dn.xlarge for images) → Evaluate → Condition → Register → copy ONNX to `models/<modality>/<version>/`
+- [x] 4.3 (all four built 2026-12-09; Quick runs of all four succeeded on AWS 2026-12-09, on on-demand GPUs because spot had no capacity: `run --on-demand`) `ml/pipeline/pipeline.py`: Prepare (Processing) → Train (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate (Processing) → Register (Processing: PendingManualApproval if the gate passed, else the step fails with the reasons; publishing happens on approval, architecture.md §6.6)
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
+- [ ] 4.7 Automatic retraining (architecture.md §15, [retrain-runbook.md](retrain-runbook.md))
+- [x] 4.8 (2026-12-09) Feature Store + Glue + Athena (architecture.md §16, `environments/dev-data`, 26 resources): offline feature groups `ai-for-life-dev-<m>-samples` written by Prepare (lineage + quality features, definitions in `ml/contracts/features.json`); Glue job `ai-for-life-dev-curate` → `app_labels`, `model_evaluations`; Glue database `ai_for_life_dev_ml`; Athena workgroup `ai-for-life-dev-ml` with saved lineage, drift, field-accuracy, label-flow and evaluation-history queries
+  - [x] 4.7.1 Trigger Lambda: hourly, ≥ 20 new labels per modality → snapshot → start pipeline; waits while a candidate is in review or a pipeline runs (2026-12-08, deployed)
+  - [x] 4.7.2 Publish Lambda: `Approved` pipeline package → `models/<modality>/<version>/` + `current.json` (2026-12-08, deployed, verified on real events)
+  - [x] 4.7.3 SNS alerts topic + pipeline-failure rule (2026-12-08, deployed; subscribers still to add)
+  - [x] 4.7.4 (all four) Pipeline accepts `FeedbackSnapshotUri` and registers with `source=pipeline`, `modality`, `artifacts_uri` (part of 4.3)
+  - [ ] 4.7.5 Move `environments/dev-retrain` into `dev` once the model-distribution branch is merged
 
 ### Phase 4.6 — Automated model-release PRs
 - [x] 4.6.1 Group app repo created: `Jsims398/cs401r-android-app`

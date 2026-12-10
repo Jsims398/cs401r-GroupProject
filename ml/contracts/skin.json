@@ -1,0 +1,23 @@
+{
+  "contract_version": 1,
+  "modality": "skin",
+  "sources": {
+    "ham10000": {
+      "s3_prefix": "datasets/skin/ham10000/",
+      "files_sha256": ["37a08f7022a74fc327bde24efdf4a07118867069efd6b9d7d6e2a71ad9a2be21"]
+    }
+  },
+  "classes": ["AKIEC", "BCC", "BKL", "DF", "MEL", "NV", "VASC"],
+  "app_labels": {"AKIEC": "AKIEC", "BCC": "BCC", "BKL": "BKL", "DF": "DF", "MEL": "MEL", "NV": "NV", "VASC": "VASC"},
+  "expected_counts": {
+    "total": 10015,
+    "per_class": {"AKIEC": 327, "BCC": 514, "BKL": 1099, "DF": 115, "MEL": 1113, "NV": 6705, "VASC": 142},
+    "patients": 7470,
+    "patients_note": "lesions (lesion_id): the grouping unit for skin",
+    "tolerance": 0.02,
+    "source": "HAM10000 published counts; checked against the download 2026-12-09"
+  },
+  "min_per_class_in_val_and_test": 10,
+  "split": {"by": "lesion, stratified by class", "train": 0.70, "val": 0.15, "seed": 42},
+  "first_model_floors": {}
+}

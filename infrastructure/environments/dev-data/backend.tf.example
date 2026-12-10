@@ -1,0 +1,15 @@
+# Remote state for environments/dev-data: same bucket and lock table as dev, its own key.
+#
+# Copy to backend.tf (gitignored) and replace YOUR_ACCOUNT_ID:
+#   sed "s/YOUR_ACCOUNT_ID/$(aws sts get-caller-identity --query Account --output text)/" \
+#     backend.tf.example > backend.tf
+
+terraform {
+  backend "s3" {
+    bucket         = "ai-for-life-tfstate-YOUR_ACCOUNT_ID"
+    key            = "dev-data/terraform.tfstate"
+    region         = "us-east-2"
+    encrypt        = true
+    dynamodb_table = "ai-for-life-tfstate-lock"
+  }
+}

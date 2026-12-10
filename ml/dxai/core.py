@@ -12,11 +12,12 @@ import os
 import functools
 import wave
 
-# All data directories are relative to these roots.
-# Change PROJECT_ROOT if the project moves.
-PROJECT_ROOT = r"C:\Users\Jared\Documents\Obsidian Vault\DxAI"
-DATA_ROOT    = os.path.join(PROJECT_ROOT, "data")
-MODEL_ROOT   = os.path.join(PROJECT_ROOT, "DxAI_models")
+# All data directories are relative to these roots (docs/architecture.md §5 C1).
+# Set DXAI_DATA_ROOT / DXAI_OUTPUT_DIR (SageMaker jobs do); otherwise they default to
+# ./data and ./DxAI_models under the current directory, so local runs from the repo root work.
+PROJECT_ROOT = os.environ.get("DXAI_PROJECT_ROOT", os.getcwd())
+DATA_ROOT    = os.environ.get("DXAI_DATA_ROOT", os.path.join(PROJECT_ROOT, "data"))
+MODEL_ROOT   = os.environ.get("DXAI_OUTPUT_DIR", os.path.join(PROJECT_ROOT, "DxAI_models"))
 
 import numpy as np
 from scipy.signal import butter, lfilter, stft as scipy_stft
@@ -413,11 +414,13 @@ def train_model(model, train_loader, val_loader, criterion, device,
         model.train()
         epoch_loss = 0.0
         n_samples = 0
-        for X_batch, y_batch in train_loader:
-            X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+        for batch in train_loader:
+            # (x, y) or (x, y, mask): a mask is passed on to the criterion
+            # (heart's MaskedBCEWithLogitsLoss).
+            X_batch, y_batch, *extra = [t.to(device) for t in batch]
             # set_to_none=True avoids a memset to zero, slightly faster
             optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(X_batch), y_batch)
+            loss = criterion(model(X_batch), y_batch, *extra)
             loss.backward()
             optimizer.step()
             epoch_loss += loss.item() * len(y_batch)
@@ -429,9 +432,9 @@ def train_model(model, train_loader, val_loader, criterion, device,
         val_loss = 0.0
         val_n = 0
         with torch.no_grad():
-            for X_batch, y_batch in val_loader:
-                X_batch, y_batch = X_batch.to(device), y_batch.to(device)
-                val_loss += criterion(model(X_batch), y_batch).item() * len(y_batch)
+            for batch in val_loader:
+                X_batch, y_batch, *extra = [t.to(device) for t in batch]
+                val_loss += criterion(model(X_batch), y_batch, *extra).item() * len(y_batch)
                 val_n += len(y_batch)
         val_losses.append(val_loss / val_n)
         scheduler.step(val_losses[-1])
@@ -534,6 +537,9 @@ def export_model(model, dummy_input, export_dir, model_spec, model_name='sound_c
         input_names=input_names,
         output_names=output_names,
         dynamic_axes=dynamic_axes,
+        # The TorchScript exporter: one self-contained .onnx, as the shipped models are. PyTorch
+        # 2.9+ defaults to the dynamo exporter (needs onnxscript, may write a .onnx.data file).
+        dynamo=False,
     )
     try:
         import onnx

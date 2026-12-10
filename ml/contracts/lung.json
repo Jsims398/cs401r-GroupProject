@@ -1,0 +1,22 @@
+{
+  "contract_version": 1,
+  "modality": "lung",
+  "sources": {
+    "icbhi_2017": {
+      "s3_prefix": "datasets/lung/icbhi_2017/",
+      "files_sha256": ["40255c326506d19dc3b9800d86d8b1f1f3c3f061e120ed43ea08de8f9bcc881d"]
+    }
+  },
+  "classes": ["Normal", "Crackle", "Wheeze", "Both"],
+  "app_labels": {"normal": "Normal", "crackle": "Crackle", "wheeze": "Wheeze", "both": "Both"},
+  "expected_counts": {
+    "total": 6898,
+    "per_class": {"Normal": 3642, "Crackle": 1864, "Wheeze": 886, "Both": 506},
+    "patients": 126,
+    "tolerance": 0.02,
+    "source": "ICBHI 2017 published counts; checked against the download 2026-12-04"
+  },
+  "min_per_class_in_val_and_test": 10,
+  "split": {"by": "patient", "train": 0.70, "val": 0.15, "seed": 42},
+  "first_model_floors": {}
+}

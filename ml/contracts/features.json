@@ -1,0 +1,46 @@
+{
+  "description": "Feature Store feature groups <prefix>-<modality>-samples (docs/architecture.md section 16). Read by ml/processing/features.py and by Terraform (modules/data_catalog), so the records Prepare writes and the feature groups always agree. Changing a feature group's definitions means replacing it: add a new name rather than editing one in place.",
+  "record_identifier": "sample_id",
+  "event_time": "event_time",
+  "kinds": {
+    "lung": "audio",
+    "heart": "audio",
+    "ear": "image",
+    "skin": "image"
+  },
+  "common": [
+    ["sample_id", "String", "stable ID: <source>/<file or record>[@<cycle start>-<end>], app exams app_feedback/<examId>"],
+    ["event_time", "String", "when the Prepare run started, UTC ISO-8601"],
+    ["modality", "String", "lung, heart, ear or skin"],
+    ["source", "String", "dataset name (icbhi_2017, challenge-2016, circor_2022, ear_chile, ear_ocasd, ham10000) or app_feedback"],
+    ["source_version", "String", "the dataset's manifest hash, or the app_feedback snapshot name"],
+    ["group_id", "String", "patient, lesion or exam: the unit splits are made by"],
+    ["split", "String", "train, val, test or field_test"],
+    ["label", "String", "class name (heart: audible_abnormal head as normal or abnormal)"],
+    ["label_index", "Integral", "class index the model is trained on"],
+    ["pipeline_execution_id", "String", "the SageMaker pipeline execution that prepared it, or local"],
+    ["code_version", "String", "git SHA of the ml/ code"],
+    ["quick", "Integral", "1 for a Quick run's subset"]
+  ],
+  "audio_note": "Audio features describe the model's input: the log-mel channel is normalized per sample (mean 0, standard deviation 1), so absolute loudness is gone and these describe the shape of the spectrum and how it changes over time.",
+  "audio": [
+    ["spectral_centroid", "Fractional", "energy-weighted mean mel band (0 = lowest, 63 = highest), averaged over frames: where the sound sits in frequency"],
+    ["active_frame_fraction", "Fractional", "fraction of frames louder than the recording's average: how much of it is sound rather than quiet"],
+    ["mel_p05", "Fractional", "5th percentile of the normalized log-mel channel"],
+    ["mel_p95", "Fractional", "95th percentile of the normalized log-mel channel"],
+    ["low_band_mean", "Fractional", "mean of the lowest quarter of mel bands"],
+    ["high_band_mean", "Fractional", "mean of the highest quarter of mel bands"],
+    ["frame_energy_std", "Fractional", "standard deviation over time of the per-frame mean: how much loudness varies"],
+    ["delta_abs_mean", "Fractional", "mean absolute value of the delta channel: how fast the spectrum changes"]
+  ],
+  "image": [
+    ["width", "Integral", "pixels"],
+    ["height", "Integral", "pixels"],
+    ["file_bytes", "Integral", "size of the image file"],
+    ["mean_red", "Fractional", "mean red value, 0 to 255"],
+    ["mean_green", "Fractional", "mean green value, 0 to 255"],
+    ["mean_blue", "Fractional", "mean blue value, 0 to 255"],
+    ["brightness_std", "Fractional", "standard deviation of grey values: contrast"],
+    ["sharpness", "Fractional", "variance of the Laplacian of the grey image, longest side scaled to 256 px: low means blurry"]
+  ]
+}

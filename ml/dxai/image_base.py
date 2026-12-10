@@ -9,6 +9,8 @@ data download/loading, and splitting logic, then delegate to the functions
 here for model construction, training, evaluation, and export.
 """
 
+import os
+
 import numpy as np
 from PIL import Image
 
@@ -46,8 +48,13 @@ class ImageCNN(nn.Module):
     def __init__(self, num_classes, drop_clf=0.3, pretrained=True):
         super().__init__()
 
-        weights = 'IMAGENET1K_V1' if pretrained else None
+        # DXAI_PRETRAINED_PATH: a local copy of the ImageNet weights (torchvision's
+        # mobilenet_v3_small-047dcff4.pth), so training jobs need no internet (C3).
+        local_weights = os.environ.get('DXAI_PRETRAINED_PATH') if pretrained else None
+        weights = 'IMAGENET1K_V1' if pretrained and not local_weights else None
         backbone = models.mobilenet_v3_small(weights=weights)
+        if local_weights:
+            backbone.load_state_dict(torch.load(local_weights, map_location='cpu'))
 
         self.features = backbone.features
         self.avgpool = backbone.avgpool

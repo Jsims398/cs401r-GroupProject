@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored).
+# alert_emails = ["you@example.com", "teammate@example.com"]   # each address must confirm the subscription
+# retrain_threshold = 20
+# publish_mode = "pointer"                                      # pointer | stage | off
