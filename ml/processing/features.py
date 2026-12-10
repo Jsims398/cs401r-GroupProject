@@ -122,12 +122,13 @@ def _audio_records(modality: str, prepared: Path, card: dict, classes: list, run
         data = np.load(path)
         if "ids" not in data.files:
             raise ValueError(f"{path.name} has no sample ids: re-run Prepare")
-        y = data["y"]
+        # An NpzFile reads (and decompresses) the whole array on every data["X"] access: load each once.
+        X, y, groups = data["X"], data["y"], data["groups"]
         for i, sample_id in enumerate(data["ids"].tolist()):
             # heart: y is [N, 3] heads; the class is the audible_abnormal head
             index = int(y[i][0] > 0.5) if y.ndim == 2 else int(y[i])
-            record = _base(modality, card, run, sample_id, str(data["groups"][i]), split, classes[index], index)
-            record.update(audio_features(data["X"][i]))
+            record = _base(modality, card, run, sample_id, str(groups[i]), split, classes[index], index)
+            record.update(audio_features(X[i]))
             out.append(record)
     return out
 
