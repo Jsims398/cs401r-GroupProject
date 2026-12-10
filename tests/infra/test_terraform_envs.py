@@ -117,7 +117,7 @@ def test_model_admin_can_write_only_pointer_files_in_s3():
 
 def test_model_admin_can_put_tombstone_rows():
     block = re.search(r'Sid\s*=\s*"Trials".*?Resource', _model_admin_policy(), re.S).group(0)
-    assert "dynamodb:PutItem" in block and "dynamodb:UpdateItem" in block
+    assert "dynamodb:PutItem" in block and "dynamodb:UpdateItem" in block and "dynamodb:GetItem" in block
 
 
 def test_dev_retrain_variable_gives_correct_apply_order():

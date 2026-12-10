@@ -179,3 +179,19 @@ def test_publish_shadow_tombstones_the_replaced_shadow_even_with_no_rows(deps):
     assert tombstone(deps, "2026-12-01") == "superseded"
     assert tombstone(deps, "2026-12-08") is None
     assert r["trials"] == []
+
+
+@pytest.mark.parametrize("final", ["promoted", "retired", "superseded"])
+def test_publish_shadow_refuses_a_closed_version(deps, final):
+    seed_publish(deps, "heart", "2026-12-08")
+    deps.trials.put_item(Item={"modality": "heart", "pair": "~closed#2026-12-08", "status": final})
+    with pytest.raises(ValueError, match=f"already {final}; publish it under a new version"):
+        handler(ev("publish_shadow", "2026-12-08"), None, deps)
+    assert not exists(deps, "models/heart/shadow.json")
+
+
+def test_publish_shadow_closed_version_of_other_modality_is_fine(deps):
+    seed_publish(deps, "heart", "2026-12-08")
+    deps.trials.put_item(Item={"modality": "skin", "pair": "~closed#2026-12-08", "status": "retired"})
+    handler(ev("publish_shadow", "2026-12-08"), None, deps)
+    assert read_json(deps, "models/heart/shadow.json")["version"] == "2026-12-08"

@@ -384,7 +384,7 @@ resource "aws_iam_role_policy" "model_admin" {
       {
         Sid      = "Trials"
         Effect   = "Allow"
-        Action   = ["dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:PutItem"] # PutItem: tombstone rows for closed shadows
+        Action   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"] # GetItem: refuse closed versions; PutItem: tombstone rows
         Resource = aws_dynamodb_table.trials.arn
       },
       {

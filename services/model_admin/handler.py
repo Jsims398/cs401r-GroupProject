@@ -22,6 +22,7 @@ from common.versions import VERSION_RULE, is_valid_version
 from model_dist.handler import SLOTS, pointer_key
 from shadow_trials.admin import close_shadow_trials, supersede_other_shadows, tombstone_shadow
 from shadow_trials.labels import MODALITIES
+from shadow_trials.store import closed_key
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -124,6 +125,10 @@ def _publish_shadow(deps: Deps, modality: str, version: str) -> tuple[int, list[
         raise ValueError(f"{version} is identical to the current model (same version); nothing changed")
     if current is not None and record["sha256"] == current.get("sha256"):
         raise ValueError(f"{version} is identical to the current model (same sha256); nothing changed")
+    closed = deps.trials.get_item(Key={"modality": modality, "pair": closed_key(version)}).get("Item")
+    if closed is not None:
+        # Labels for a closed shadow never count, so its trial could never decide.
+        raise ValueError(f"{version} was already {closed.get('status')}; publish it under a new version")
     replaced = _read_json(deps, pointer_key(modality, SHADOW))
     published_at = deps.now_ms()
     _write_pointer(deps, modality, SHADOW, version, record, published_at)

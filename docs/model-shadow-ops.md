@@ -130,5 +130,18 @@ aws dynamodb update-item --table-name <prefix>-shadow-trials \
 Find the rows with `aws dynamodb query --table-name <prefix>-shadow-trials --key-condition-expression 'modality = :m' --expression-attribute-values '{":m":{"S":"<modality>"}}'`.
 Use `promoted` if you were promoting, `retired` if retiring.
 
+Then write the shadow's "closed" marker (tombstone), so late labels for it are not counted.
+Do this even when there were no trial rows to fix:
+
+```bash
+aws dynamodb put-item --table-name <prefix>-shadow-trials   --item '{"modality":{"S":"<modality>"},"pair":{"S":"~closed#<version>"},"status":{"S":"promoted"}}'   # or "retired"
+```
+
+The same marker is missing if `publish_shadow` failed after switching `shadow.json`: re-running it
+does not mark the shadow it replaced. Write the marker for that old version with `"superseded"`.
+
+**`publish_shadow` refuses with "was already promoted/retired/superseded".** That version was a
+shadow before and its trial is closed for good. Publish the model under a new version.
+
 **`FunctionError` and no `ok`.** Read `errorMessage` in `out.json`; refusals are plain
 sentences and happen before any write.
