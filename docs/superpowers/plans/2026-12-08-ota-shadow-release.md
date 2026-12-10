@@ -287,7 +287,54 @@ def test_no_running_trials_sends_nothing(deps):
 
 ---
 
-### Task 7: Terraform + LocalStack wiring
+### Task 7: Merge Joey's retrain pipeline and publish approved models as shadows
+
+*Added 2026-12-09 (user decision: a newly trained, Approved model starts a new shadow trial, not a direct replacement of current).*
+
+**Files:**
+- Merge: `origin/sagemaker-joey` into `feat/shadow-release-aws` (conflicts expected only in `.gitignore`, `README.md`: keep both sides)
+- Modify: `services/retrain/publish.py`, `tests/services/test_retrain_publish.py` (+ `tests/services/retrain_fakes.py` if a fake Lambda client is needed)
+- Modify: `infrastructure/modules/retrain/{main.tf,variables.tf}`, `infrastructure/environments/dev-retrain/{main.tf,variables.tf,terraform.tfvars.example}`
+- Modify: `docs/retrain-runbook.md` (shadow mode section)
+
+**Interfaces:**
+- Consumes: `model_admin` Lambda event `{"action":"publish_shadow","modality":m,"version":v}` and its return `{"ok":True,...,"trials":[...]}` (Task 4); `shadow_trials.report._command` for the promote/retire command lines (Task 5).
+- Produces: `PUBLISH_MODE` values `shadow | pointer | stage | off` (`MODES` in publish.py); `Deps` gains `lam` (boto3 Lambda client) and `admin_function: str` (env `MODEL_ADMIN_FUNCTION`). Terraform var `publish_mode` default **`"shadow"`**; new var `model_admin_function_name` (default `"${project}-${environment}-model-admin"`, built in the env, not hardcoded in the module).
+
+Behaviour of `PUBLISH_MODE=shadow`:
+- Same checks, bundle, `publish.json`, lock and package metadata as `stage` (no `current.json` write).
+- Then invoke `admin_function` synchronously (`InvocationType="RequestResponse"`) with `publish_shadow` for the new version. A `FunctionError` in the response, or `ok` not true → raise (the existing `except Exception` path emails "publish FAILED" and the lock is released by the existing cleanup).
+- Email subject `DxAI shadow trial started: <m> <version>`; body names the replaced shadow trials (`trials` from the admin result), and the promote and retire commands.
+- `update_model_package` metadata `published_mode` = `"shadow"`.
+- Return `{"published": False, "staged": True, "shadow": True, "version", "package_version", "replaced_version"}`.
+
+IAM (module `retrain`, publish role): add `lambda:InvokeFunction` on `arn:aws:lambda:<region>:<account>:function:<model_admin_function_name>` (build ARN from `data.aws_region` / `data.aws_caller_identity`). Env var `MODEL_ADMIN_FUNCTION`. Variable validation accepts `shadow`.
+
+- [ ] **Step 1:** `git merge --no-ff origin/sagemaker-joey`; resolve the two text conflicts keeping both sides; `make test` → all pass (ours + Joey's).
+- [ ] **Step 2: Failing tests** in `test_retrain_publish.py` (follow the file's existing fakes):
+
+```python
+def test_shadow_mode_stages_bundle_and_calls_publish_shadow(...):
+    # Approved package, PUBLISH_MODE=shadow, admin fake returns {"ok": True, "trials": ["baseline-1#old"]}
+    # asserts: publish.json written; current.json NOT written; admin invoked once with
+    #   {"action":"publish_shadow","modality":<m>,"version":<new version>}; result["shadow"] is True;
+    #   email subject == f"DxAI shadow trial started: {m} {version}"; body contains '"action":"promote"'.
+
+def test_shadow_mode_admin_error_raises_and_emails_failure(...):
+    # admin fake returns FunctionError → handler raises; subject "DxAI model publish FAILED"; lock key deleted.
+
+def test_publish_mode_shadow_is_accepted_by_default_deps(monkeypatch): ...
+```
+
+- [ ] **Step 3:** `pytest tests/services/test_retrain_publish.py -v` → new tests FAIL.
+- [ ] **Step 4:** Implement publish.py + Terraform. Update the module docstring (modes list) and `docs/retrain-runbook.md`.
+- [ ] **Step 5:** `make test` and `make fmt validate check-names` → PASS (validate covers `dev-retrain`).
+- [ ] **Step 6:** Commit `feat: publish approved models as shadow trials`.
+- **USER STEP (real AWS, later):** apply `environments/dev` (creates `model-admin`) **before** applying `environments/dev-retrain` with `publish_mode = "shadow"`. Tell Joey publish.py and his module changed.
+
+---
+
+### Task 8: Terraform + LocalStack wiring
 
 **Files:**
 - Modify: `infrastructure/modules/ingest_api/{main.tf,variables.tf,outputs.tf}`
@@ -297,27 +344,30 @@ def test_no_running_trials_sends_nothing(deps):
 
 **Interfaces:**
 - Produces outputs (both envs): `alert_topic_arn`, `model_admin_function_name`, `trial_digest_function_name` (existing `rest_api_id`, `api_key_value`, `artifacts_bucket_name` unchanged).
-- Module variables: `alert_emails` (`list(string)`, default `[]`, one `aws_sns_topic_subscription` protocol `email` each), `digest_schedule` (default `"cron(0 15 * * ? *)"`). Remove `github_repo`, `github_token_secret_arn`, `github_api_url` from `ingest_api` (the `model_release` module keeps its own).
+- Module variables: `alert_topic_arn` (string, required), `digest_schedule` (default `"cron(0 15 * * ? *)"`). Remove `github_repo`, `github_token_secret_arn`, `github_api_url` from `ingest_api` (the `model_release` module keeps its own).
+
+Alert topic (one topic for everything, Joey's `${prefix}-ml-alerts`; amended 2026-12-09):
+- dev env: `data "aws_sns_topic" "alerts" { name = "${var.project}-${var.environment}-ml-alerts" }` (created and subscribed by `environments/dev-retrain`; apply that first) → pass its ARN as `alert_topic_arn`. No new topic, no email subscriptions here.
+- local env (no retrain module; LocalStack has no SageMaker): `resource "aws_sns_topic" "alerts"` named `${prefix}-ml-alerts` → pass its ARN. Output `alert_topic_arn` from both envs.
 
 Resources (all names from `local.prefix`):
-- `aws_sns_topic.alerts` `${prefix}-model-alerts` (KMS: `var.kms_key_arn`).
 - Label Lambda: env `ALERT_TOPIC_ARN`, `MODEL_ADMIN_FUNCTION`; IAM `sns:Publish` on the topic; remove Secrets Manager read.
 - `model_admin` Lambda `${prefix}-model-admin`, handler `model_admin.handler.handler`, same services zip, timeout 30; role: `s3:GetObject,PutObject,DeleteObject` on `${artifacts}/models/*`, `s3:ListBucket` with `s3:prefix models/*`, `dynamodb:Query,UpdateItem` on trials table, KMS `Decrypt,GenerateDataKey`. **No API Gateway route.**
 - `trial_digest` Lambda `${prefix}-trial-digest`; role: `dynamodb:Query` on trials, `sns:Publish`; `aws_cloudwatch_event_rule` with `schedule_expression = var.digest_schedule` + target + `aws_lambda_permission`.
 - `model_dist` + ingest presign endpoint: local env sets `s3_endpoint_url = "https://s3.localhost.localstack.cloud:4566"` (phone rejects `http://` manifest URLs).
 - Local env: delete the `github_trial_admin` policy block only if `model_release` no longer exports what it needs; otherwise leave it.
-- dev env: `alert_emails = var.alert_emails` with a new env variable (default `[]`); **USER STEP** later sets the engineer's address in `terraform.tfvars` (not committed).
+- Engineer emails stay on Joey's topic (`alert_emails` in `environments/dev-retrain`); nothing to add in `dev`.
 
 - [ ] **Step 1:** Add to `test_terraform_envs.py` assertions that both envs' `outputs.tf` define the three outputs and that `modules/ingest_api/main.tf` contains no `GITHUB_`. Run `pytest tests/infra -v` → FAIL.
 - [ ] **Step 2:** Implement the Terraform.
 - [ ] **Step 3:** `make fmt validate check-names test` → PASS.
-- [ ] **Step 4:** `docker compose up -d --wait` (recreates LocalStack with sns/sqs), then `make local-validate`. Expected: apply completes; `awslocal sns list-topics` shows `ai-for-life-local-model-alerts`; `awslocal lambda list-functions` shows `-model-admin` and `-trial-digest`.
+- [ ] **Step 4:** `docker compose up -d --wait` (recreates LocalStack with sns/sqs), then `make local-validate`. Expected: apply completes; `awslocal sns list-topics` shows `ai-for-life-local-ml-alerts`; `awslocal lambda list-functions` shows `-model-admin` and `-trial-digest`.
 - [ ] **Step 5:** HTTPS check from the host (no `-k`): `curl -s https://s3.localhost.localstack.cloud:4566/_localstack/health` → JSON. If the cert is untrusted, stop and report (LocalStack could not fetch its cert; fix by giving the container internet access).
 - [ ] **Step 6:** Commit `feat: wire model admin, alerts topic and daily digest in Terraform`.
 
 ---
 
-### Task 8: `publish-model.sh` slots + engineer runbook
+### Task 9: `publish-model.sh` slots + engineer runbook
 
 **Files:**
 - Modify: `scripts/publish-model.sh`
@@ -325,14 +375,14 @@ Resources (all names from `local.prefix`):
 - Modify: `docs/model-distribution-handoff.md` (§12 Q3 answered: shadow slot done; point at the runbook)
 
 **Interfaces:**
-- Consumes: `model_admin` event shape (Task 4); output `model_admin_function_name` (Task 7).
+- Consumes: `model_admin` event shape (Task 4); output `model_admin_function_name` (Task 8).
 - CLI:
   - `publish-model.sh [--slot shadow] <modality> <src> [version]` — uploads bundle + `publish.json` as today; `--slot current` (default) writes `current.json` as today; `--slot shadow` then invokes `model_admin` `publish_shadow`.
   - `publish-model.sh --promote <modality> <version>` and `--retire <modality> <version>` — invoke `model_admin`, print its JSON result; non-`ok` or `FunctionError` → exit 1.
   - `ADMIN_FUNCTION` env var overrides the Terraform output lookup. `AWS_ENDPOINT_URL` (AWS CLI v2 native) points every call at LocalStack.
 
 - [ ] **Step 1:** Implement with `aws lambda invoke --cli-binary-format raw-in-base64-out --payload "$JSON" "$WORK/out.json"`; fail when the response has `"FunctionError"` and print the error message from `out.json`.
-- [ ] **Step 2:** Verify on LocalStack (needs Task 7 applied), from repo root with `AWS_ENDPOINT_URL=https://localhost.localstack.cloud:4566 ENV_DIR=infrastructure/environments/local`:
+- [ ] **Step 2:** Verify on LocalStack (needs Task 8 applied), from repo root with `AWS_ENDPOINT_URL=https://localhost.localstack.cloud:4566 ENV_DIR=infrastructure/environments/local`:
   - `scripts/publish-model.sh skin ../cs401r-android-app/app/src/main/assets/models/skin/current 2026-12-07` → `published skin 2026-12-07`.
   - `scripts/publish-model.sh --slot shadow skin <same dir> 2026-12-08` → result JSON `"ok": true`; `awslocal s3 cp s3://<artifacts>/models/skin/shadow.json -` shows version `2026-12-08`.
   - `--promote skin 2026-12-09` → exit 1 with `shadow is 2026-12-08, not 2026-12-09; nothing changed`.
@@ -341,7 +391,7 @@ Resources (all names from `local.prefix`):
 
 ---
 
-### Task 9: Server end-to-end on LocalStack
+### Task 10: Server end-to-end on LocalStack
 
 **Files:**
 - Create: `scripts/e2e-shadow-ota.sh`, `tests/e2e/shadow_ota_e2e.py`
@@ -349,11 +399,11 @@ Resources (all names from `local.prefix`):
 - Evidence: `docs/evidence/shadow-ota-e2e.txt`
 
 **Interfaces:**
-- Consumes: Task 7 outputs; Task 8 script; label body shape from `docs/api/label-api.md`.
+- Consumes: Task 8 outputs; Task 9 script; label body shape from `docs/api/label-api.md`.
 - Test subscription: the script creates SQS queue `e2e-alerts`, subscribes it to `alert_topic_arn` (raw delivery off), and the Python reads messages from it.
 
 Script flow (each line prints PASS/FAIL; exit non-zero on first FAIL):
-1. Publish skin current `2026-12-07` and shadow `2026-12-08` (Task 8 commands).
+1. Publish skin current `2026-12-07` and shadow `2026-12-08` (Task 9 commands).
 2. `POST https://<api>.execute-api.localhost.localstack.cloud:4566/v1/models/skin/latest` with `{}` and `{"slot":"shadow"}`: both 200, `slot` matches, `url` starts `https://`; download each URL with no API key; size and sha256 match.
 3. Post 6 labels for pair `2026-12-07#2026-12-08` where shadow right / current wrong on all 6 (n_min 6 → p = 0.03125 < 0.05) → last response `decision: "promote"`; SQS gets exactly one message, subject `[AI for Life] skin shadow 2026-12-08: ready to promote`.
 4. Invoke `trial-digest` directly → SQS message `shadow trials daily: 1 running`.
@@ -367,14 +417,14 @@ Script flow (each line prints PASS/FAIL; exit non-zero on first FAIL):
 
 ---
 
-### Task 10: Phone end-to-end on the emulator (LocalStack)
+### Task 11: Phone end-to-end on the emulator (LocalStack)
 
 **Files:**
 - Create: `docs/evidence/shadow-ota-phone.md` (results, log excerpts, screenshots in `docs/evidence/img/`)
 
 No code. Uses app `main` (414049b or later) built with Android Studio's JDK (`JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"`). Skin is used because the emulator's virtual camera can take a non-sample photo (sample exams cannot be labeled).
 
-- [ ] **Step 1:** LocalStack state: re-run Task 9 step 1 only (fresh skin current `2026-12-07` + shadow `2026-12-08`; bump versions if they exist).
+- [ ] **Step 1:** LocalStack state: re-run Task 10 step 1 only (fresh skin current `2026-12-07` + shadow `2026-12-08`; bump versions if they exist).
 - [ ] **Step 2:** Start the emulator, `adb reverse tcp:4566 tcp:4566`. DNS check: `adb shell ping -c1 s3.localhost.localstack.cloud` resolves to `127.0.0.1`. If not, stop and report (fallback to decide with user: emulator `-dns-server 8.8.8.8`).
 - [ ] **Step 3:** Install the debug app. Settings: API URL `https://<rest_api_id>.execute-api.localhost.localstack.cloud:4566/v1/`, API key from `terraform output -raw api_key_value`. Tap "Check for model updates".
 - [ ] **Step 4:** `adb logcat -s DxAI/ModelUpdate DxAI/Model` shows skin current and shadow installed; `adb shell run-as com.aiforlife.app ls files/models-ota/skin/` lists `2026-12-07`, `2026-12-08`, `current.json`, `shadow.json`.
@@ -384,4 +434,4 @@ No code. Uses app `main` (414049b or later) built with Android Studio's JDK (`JA
 - [ ] **Step 8:** Publish shadow `2026-12-10`, Check (installs), `--retire skin 2026-12-10`, Check → shadow cleared.
 - [ ] **Step 9:** Write `docs/evidence/shadow-ota-phone.md`; commit `docs: phone end-to-end evidence for OTA shadow release`.
 
-**USER STEPS (real AWS, not run here):** `terraform apply` in `environments/dev` with `alert_emails` set; confirm the SNS subscription email; publish a real shadow with `publish-model.sh --slot shadow`; tell the teammate their `model_dist` code now has slots (their branch should rebase on this one).
+**USER STEPS (real AWS, not run here):** `terraform apply` in `environments/dev`, then in `environments/dev-retrain` with `publish_mode = "shadow"` and `alert_emails` set; confirm the SNS subscription email; publish a real shadow with `publish-model.sh --slot shadow`; tell the teammate their `model_dist` code now has slots (their branch should rebase on this one).
