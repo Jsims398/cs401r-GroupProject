@@ -28,20 +28,15 @@ variable "services_source_dir" {
   type        = string
 }
 
-variable "github_repo" {
-  description = "App repository that receives model-promote / model-retire dispatches, as owner/name"
+variable "alert_topic_arn" {
+  description = "SNS topic for shadow trial alerts and the daily digest (<project>-<environment>-ml-alerts)"
   type        = string
 }
 
-variable "github_token_secret_arn" {
-  description = "Secrets Manager secret holding the GitHub token (from modules/model_release)"
+variable "digest_schedule" {
+  description = "EventBridge schedule of the daily trial digest"
   type        = string
-}
-
-variable "github_api_url" {
-  description = "GitHub API base URL (a local stub on LocalStack)"
-  type        = string
-  default     = "https://api.github.com"
+  default     = "cron(0 15 * * ? *)"
 }
 
 variable "n_min" {

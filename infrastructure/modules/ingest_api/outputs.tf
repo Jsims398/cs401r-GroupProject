@@ -53,3 +53,18 @@ output "models_latest_path" {
   description = "Route the app calls: POST {api_invoke_url} + models/{modality}/latest"
   value       = "models/{modality}/latest"
 }
+
+output "model_admin_function_name" {
+  description = "Model admin Lambda (promote / retire / rollback)"
+  value       = aws_lambda_function.model_admin.function_name
+}
+
+output "model_admin_function_arn" {
+  description = "ARN of the model admin Lambda"
+  value       = aws_lambda_function.model_admin.arn
+}
+
+output "trial_digest_function_name" {
+  description = "Daily trial digest Lambda"
+  value       = aws_lambda_function.digest.function_name
+}

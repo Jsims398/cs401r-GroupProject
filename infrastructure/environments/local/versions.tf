@@ -40,6 +40,7 @@ provider "aws" {
     logs           = var.localstack_endpoint
     s3             = var.localstack_endpoint
     secretsmanager = var.localstack_endpoint
+    sns            = var.localstack_endpoint
     sts            = var.localstack_endpoint
   }
 

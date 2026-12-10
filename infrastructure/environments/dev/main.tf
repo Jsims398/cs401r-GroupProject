@@ -96,21 +96,29 @@ module "model_release" {
   services_source_dir  = "${path.root}/../../../services"
 }
 
+# Created and subscribed by environments/dev-retrain: apply that first.
+data "aws_sns_topic" "alerts" {
+  name = "${var.project}-${var.environment}-ml-alerts"
+}
+
+locals {
+  alert_topic_arn = data.aws_sns_topic.alerts.arn
+}
+
 module "ingest_api" {
-  source                  = "../../modules/ingest_api"
-  project                 = var.project
-  environment             = var.environment
-  data_bucket_arn         = module.data_bucket.bucket_arn
-  data_bucket_name        = module.data_bucket.bucket_name
-  artifacts_bucket_arn    = module.artifacts_bucket.bucket_arn
-  artifacts_bucket_name   = module.artifacts_bucket.bucket_name
-  kms_key_arn             = module.kms.key_arn
-  services_source_dir     = "${path.root}/../../../services"
-  github_repo             = var.github_repo
-  github_token_secret_arn = module.model_release.dispatch_token_secret_arn
-  n_min                   = var.trial_n_min
-  n_max                   = var.trial_n_max
-  p_max                   = var.trial_p_max
+  source                = "../../modules/ingest_api"
+  project               = var.project
+  environment           = var.environment
+  data_bucket_arn       = module.data_bucket.bucket_arn
+  data_bucket_name      = module.data_bucket.bucket_name
+  artifacts_bucket_arn  = module.artifacts_bucket.bucket_arn
+  artifacts_bucket_name = module.artifacts_bucket.bucket_name
+  kms_key_arn           = module.kms.key_arn
+  services_source_dir   = "${path.root}/../../../services"
+  alert_topic_arn       = local.alert_topic_arn
+  n_min                 = var.trial_n_min
+  n_max                 = var.trial_n_max
+  p_max                 = var.trial_p_max
 }
 
 # GitHub Actions (model_release OIDC role) may invoke the trial admin Lambda (P5 workflows).

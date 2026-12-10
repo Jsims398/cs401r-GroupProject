@@ -81,26 +81,34 @@ module "model_release" {
   github_api_url = "http://host.docker.internal:8765"
 }
 
+# No retrain module here (LocalStack has no SageMaker), so this env owns the topic that
+# environments/dev-retrain creates in dev.
+resource "aws_sns_topic" "alerts" {
+  name = "${var.project}-${var.environment}-ml-alerts"
+}
+
+locals {
+  alert_topic_arn = aws_sns_topic.alerts.arn
+}
+
 module "ingest_api" {
-  source                  = "../../modules/ingest_api"
-  project                 = var.project
-  environment             = var.environment
-  data_bucket_arn         = module.data_bucket.bucket_arn
-  data_bucket_name        = module.data_bucket.bucket_name
-  artifacts_bucket_arn    = module.artifacts_bucket.bucket_arn
-  artifacts_bucket_name   = module.artifacts_bucket.bucket_name
-  kms_key_arn             = module.kms.key_arn
-  services_source_dir     = "${path.root}/../../../services"
-  github_repo             = var.github_repo
-  github_token_secret_arn = module.model_release.dispatch_token_secret_arn
-  github_api_url          = "http://host.docker.internal:8765"
+  source                = "../../modules/ingest_api"
+  project               = var.project
+  environment           = var.environment
+  data_bucket_arn       = module.data_bucket.bucket_arn
+  data_bucket_name      = module.data_bucket.bucket_name
+  artifacts_bucket_arn  = module.artifacts_bucket.bucket_arn
+  artifacts_bucket_name = module.artifacts_bucket.bucket_name
+  kms_key_arn           = module.kms.key_arn
+  services_source_dir   = "${path.root}/../../../services"
+  alert_topic_arn       = local.alert_topic_arn
   # Small thresholds so the local end-to-end test decides after a few labels.
   n_min       = 6
   n_max       = 10
   p_max       = 0.05
   enable_pitr = false
   # Presigned POST URLs must work from the host and from Lambda containers.
-  s3_endpoint_url = "http://s3.localhost.localstack.cloud:4566"
+  s3_endpoint_url = "https://s3.localhost.localstack.cloud:4566"
 }
 
 # GitHub Actions (model_release OIDC role) may invoke the trial admin Lambda (P5 workflows).

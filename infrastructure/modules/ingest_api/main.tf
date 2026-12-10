@@ -12,6 +12,8 @@ locals {
   dist     = "${local.prefix}-model-dist"
   outcomes = "${local.prefix}-label-outcomes"
   trials   = "${local.prefix}-shadow-trials"
+  models   = "${local.prefix}-model-admin"
+  digest   = "${local.prefix}-trial-digest"
 }
 
 # ── DynamoDB ─────────────────────────────────────────────────────────────────
@@ -160,10 +162,16 @@ resource "aws_iam_role_policy" "ingest" {
         ]
       },
       {
-        Sid      = "ReadGitHubToken"
+        Sid      = "PublishAlerts"
         Effect   = "Allow"
-        Action   = "secretsmanager:GetSecretValue"
-        Resource = var.github_token_secret_arn
+        Action   = "sns:Publish"
+        Resource = var.alert_topic_arn
+      },
+      {
+        Sid      = "InvokeModelAdmin"
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = aws_lambda_function.model_admin.arn
       }
     ]
   })
@@ -182,16 +190,15 @@ resource "aws_lambda_function" "ingest" {
 
   environment {
     variables = {
-      DATA_BUCKET             = var.data_bucket_name
-      OUTCOMES_TABLE          = aws_dynamodb_table.outcomes.name
-      TRIALS_TABLE            = aws_dynamodb_table.trials.name
-      N_MIN                   = tostring(var.n_min)
-      N_MAX                   = tostring(var.n_max)
-      P_MAX                   = tostring(var.p_max)
-      GITHUB_REPO             = var.github_repo
-      GITHUB_TOKEN_SECRET_ARN = var.github_token_secret_arn
-      GITHUB_API_URL          = var.github_api_url
-      S3_ENDPOINT_URL         = var.s3_endpoint_url
+      DATA_BUCKET          = var.data_bucket_name
+      OUTCOMES_TABLE       = aws_dynamodb_table.outcomes.name
+      TRIALS_TABLE         = aws_dynamodb_table.trials.name
+      N_MIN                = tostring(var.n_min)
+      N_MAX                = tostring(var.n_max)
+      P_MAX                = tostring(var.p_max)
+      ALERT_TOPIC_ARN      = var.alert_topic_arn
+      MODEL_ADMIN_FUNCTION = local.models
+      S3_ENDPOINT_URL      = var.s3_endpoint_url
     }
   }
 
@@ -330,6 +337,178 @@ resource "aws_lambda_function" "model_dist" {
   }
 
   depends_on = [aws_cloudwatch_log_group.model_dist, aws_iam_role_policy.model_dist]
+}
+
+# ── Model admin Lambda (promote / retire / rollback; invoked, not routed) ────
+
+resource "aws_cloudwatch_log_group" "model_admin" {
+  name              = "/aws/lambda/${local.models}"
+  retention_in_days = var.log_retention_days
+}
+
+resource "aws_iam_role" "model_admin" {
+  name               = "${local.prefix}-ModelAdmin"
+  assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+}
+
+resource "aws_iam_role_policy" "model_admin" {
+  name = "model-admin"
+  role = aws_iam_role.model_admin.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.model_admin.arn}:*"
+      },
+      {
+        Sid      = "ManageModelPointers"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Resource = "${var.artifacts_bucket_arn}/models/*"
+      },
+      {
+        # Without ListBucket a missing key is a 403, not the 404 the handler expects.
+        Sid       = "ListModelPrefixForModelAdmin"
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = var.artifacts_bucket_arn
+        Condition = { StringLike = { "s3:prefix" = ["models/*"] } }
+      },
+      {
+        Sid      = "Trials"
+        Effect   = "Allow"
+        Action   = ["dynamodb:Query", "dynamodb:UpdateItem"]
+        Resource = aws_dynamodb_table.trials.arn
+      },
+      {
+        Sid      = "EncryptModelsAndTables"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = var.kms_key_arn
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "model_admin" {
+  function_name    = local.models
+  description      = "Promote, retire and roll back shadow models (invoked by labels, digest and engineers)"
+  role             = aws_iam_role.model_admin.arn
+  runtime          = "python3.12"
+  handler          = "model_admin.handler.handler"
+  filename         = data.archive_file.services.output_path
+  source_code_hash = data.archive_file.services.output_base64sha256
+  timeout          = 30
+  memory_size      = 256
+
+  environment {
+    variables = {
+      ARTIFACTS_BUCKET = var.artifacts_bucket_name
+      TRIALS_TABLE     = aws_dynamodb_table.trials.name
+      S3_ENDPOINT_URL  = var.s3_endpoint_url
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.model_admin, aws_iam_role_policy.model_admin]
+}
+
+# ── Trial digest Lambda (daily summary of open trials) ───────────────────────
+
+resource "aws_cloudwatch_log_group" "digest" {
+  name              = "/aws/lambda/${local.digest}"
+  retention_in_days = var.log_retention_days
+}
+
+resource "aws_iam_role" "digest" {
+  name               = "${local.prefix}-TrialDigest"
+  assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+}
+
+resource "aws_iam_role_policy" "digest" {
+  name = "trial-digest"
+  role = aws_iam_role.digest.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.digest.arn}:*"
+      },
+      {
+        Sid      = "ReadTrials"
+        Effect   = "Allow"
+        Action   = ["dynamodb:Query"]
+        Resource = aws_dynamodb_table.trials.arn
+      },
+      {
+        Sid      = "DecryptTables"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = var.kms_key_arn
+      },
+      {
+        Sid      = "PublishAlerts"
+        Effect   = "Allow"
+        Action   = "sns:Publish"
+        Resource = var.alert_topic_arn
+      },
+      {
+        Sid      = "InvokeModelAdmin"
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = aws_lambda_function.model_admin.arn
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "digest" {
+  function_name    = local.digest
+  description      = "Daily digest of open shadow trials"
+  role             = aws_iam_role.digest.arn
+  runtime          = "python3.12"
+  handler          = "shadow_trials.digest.handler"
+  filename         = data.archive_file.services.output_path
+  source_code_hash = data.archive_file.services.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+
+  environment {
+    variables = {
+      TRIALS_TABLE         = aws_dynamodb_table.trials.name
+      ALERT_TOPIC_ARN      = var.alert_topic_arn
+      MODEL_ADMIN_FUNCTION = local.models
+      N_MIN                = tostring(var.n_min)
+      N_MAX                = tostring(var.n_max)
+      P_MAX                = tostring(var.p_max)
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.digest, aws_iam_role_policy.digest]
+}
+
+resource "aws_cloudwatch_event_rule" "digest" {
+  name                = local.digest
+  description         = "Daily shadow trial digest"
+  schedule_expression = var.digest_schedule
+}
+
+resource "aws_cloudwatch_event_target" "digest" {
+  rule = aws_cloudwatch_event_rule.digest.name
+  arn  = aws_lambda_function.digest.arn
+}
+
+resource "aws_lambda_permission" "digest" {
+  statement_id  = "AllowEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.digest.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.digest.arn
 }
 
 # ── REST API ─────────────────────────────────────────────────────────────────

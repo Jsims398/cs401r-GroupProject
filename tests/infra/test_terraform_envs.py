@@ -81,3 +81,20 @@ def test_model_dist_route_is_wired_to_its_own_lambda():
     text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
     assert "models_latest = aws_lambda_function.model_dist.invoke_arn" in text
     assert "models_latest = aws_api_gateway_resource.model_latest.id" in text
+
+
+@pytest.mark.parametrize("env", ["local", "dev"])
+def test_shadow_release_outputs_declared(env):
+    assert {"alert_topic_arn", "model_admin_function_name", "trial_digest_function_name"} <= declared_outputs(env)
+
+
+def test_ingest_api_module_has_no_github_dependency():
+    for name in ("main.tf", "variables.tf"):
+        text = (ROOT / "infrastructure/modules/ingest_api" / name).read_text(encoding="utf-8")
+        assert "GITHUB_" not in text and "github_" not in text, name
+
+
+def test_model_admin_role_can_list_models_so_missing_keys_are_404():
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    assert "ListModelPrefixForModelAdmin" in text
+    assert '"model_admin.handler.handler"' in text

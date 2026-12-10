@@ -19,7 +19,7 @@ services:
     ports:
       - "4566:4566"
     environment:
-      - SERVICES=s3,iam,sts,kms,ec2,lambda,events,logs,dynamodb,secretsmanager,apigateway
+      - SERVICES=s3,iam,sts,kms,ec2,lambda,events,logs,dynamodb,secretsmanager,apigateway,sns,sqs
       # Lets Lambda containers reach a GitHub stub on the host (tests/e2e).
       - LAMBDA_DOCKER_FLAGS=--add-host=host.docker.internal:host-gateway
       - DEBUG=0

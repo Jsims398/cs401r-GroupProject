@@ -106,3 +106,18 @@ output "trials_table_name" {
   description = "DynamoDB shadow trial tallies table"
   value       = module.ingest_api.trials_table_name
 }
+
+output "alert_topic_arn" {
+  description = "SNS topic for trial alerts and the daily digest"
+  value       = local.alert_topic_arn
+}
+
+output "model_admin_function_name" {
+  description = "Model admin Lambda (promote / retire / rollback)"
+  value       = module.ingest_api.model_admin_function_name
+}
+
+output "trial_digest_function_name" {
+  description = "Daily trial digest Lambda"
+  value       = module.ingest_api.trial_digest_function_name
+}
