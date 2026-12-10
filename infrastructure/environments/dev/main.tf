@@ -119,6 +119,7 @@ module "ingest_api" {
   n_min                 = var.trial_n_min
   n_max                 = var.trial_n_max
   p_max                 = var.trial_p_max
+  enable_access_logs    = true
   access_log_group_arn  = module.observability.api_access_log_group_arn
 }
 

@@ -651,7 +651,7 @@ resource "aws_api_gateway_stage" "v1" {
   # Access logs (one JSON line per request) when an observability log group is passed in.
   # Latency fields feed the "performance under load" panels in Grafana.
   dynamic "access_log_settings" {
-    for_each = var.access_log_group_arn == "" ? [] : [var.access_log_group_arn]
+    for_each = var.enable_access_logs ? [var.access_log_group_arn] : []
     content {
       destination_arn = access_log_settings.value
       format = jsonencode({
@@ -674,7 +674,7 @@ resource "aws_api_gateway_stage" "v1" {
 # Per-method CloudWatch metrics + ERROR-level execution logs (needs the account log role,
 # which the observability module sets; so only when access logs are on).
 resource "aws_api_gateway_method_settings" "all" {
-  count       = var.access_log_group_arn == "" ? 0 : 1
+  count       = var.enable_access_logs ? 1 : 0
   rest_api_id = aws_api_gateway_rest_api.this.id
   stage_name  = aws_api_gateway_stage.v1.stage_name
   method_path = "*/*"
