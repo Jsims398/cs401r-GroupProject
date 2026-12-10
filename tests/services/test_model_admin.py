@@ -195,3 +195,17 @@ def test_publish_shadow_closed_version_of_other_modality_is_fine(deps):
     deps.trials.put_item(Item={"modality": "skin", "pair": "~closed#2026-12-08", "status": "retired"})
     handler(ev("publish_shadow", "2026-12-08"), None, deps)
     assert read_json(deps, "models/heart/shadow.json")["version"] == "2026-12-08"
+
+
+@pytest.mark.parametrize("v", ["2026-12-10-shadowtest", "local-test", "2026-12-10.2.3"])
+def test_publish_shadow_refuses_versions_the_app_rejects(deps, v):
+    seed_publish(deps, "heart", v)
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        handler(ev("publish_shadow", v), None, deps)
+    assert not exists(deps, "models/heart/shadow.json")
+
+
+def test_publish_shadow_accepts_a_same_day_revision(deps):
+    seed_publish(deps, "heart", "2026-12-10.2")
+    handler(ev("publish_shadow", "2026-12-10.2"), None, deps)
+    assert read_json(deps, "models/heart/shadow.json")["version"] == "2026-12-10.2"

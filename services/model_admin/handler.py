@@ -18,7 +18,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from common.versions import VERSION_RULE, is_valid_version
+from common.versions import RELEASE_RULE, VERSION_RULE, is_release_version, is_valid_version
 from model_dist.handler import SLOTS, pointer_key
 from shadow_trials.admin import close_shadow_trials, supersede_other_shadows, tombstone_shadow
 from shadow_trials.labels import MODALITIES
@@ -112,6 +112,9 @@ def _write_pointer(deps: Deps, modality: str, slot: str, version: str, record: d
 
 
 def _publish_shadow(deps: Deps, modality: str, version: str) -> tuple[int, list[str]]:
+    if not is_release_version(version):
+        # Phones refuse any other format, so the shadow would never reach them.
+        raise ValueError(f"shadow version must be {RELEASE_RULE}; got {version}")
     record = _read_json(deps, f"models/{modality}/{version}/publish.json")
     if record is None:
         raise ValueError(f"{modality} {version} is not published; run publish-model.sh first")

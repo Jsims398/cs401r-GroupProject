@@ -2,7 +2,7 @@
 import re
 from dataclasses import dataclass, field
 
-from common.versions import VERSION_PATTERN, VERSION_RULE
+from common.versions import VERSION_RULE, is_valid_version
 from shadow_trials.labels import ALLOWED, MODALITIES, model_labels
 
 MAX_FILES = 10
@@ -118,7 +118,7 @@ def _modality(value) -> str:
 
 
 def _version(value, name: str) -> str:
-    _require(isinstance(value, str) and VERSION_PATTERN.match(value), f"{name} must be {VERSION_RULE}")
+    _require(is_valid_version(value), f"{name} must be {VERSION_RULE}")
     return value
 
 

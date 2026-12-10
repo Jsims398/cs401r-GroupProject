@@ -64,7 +64,10 @@ scripts/publish-model.sh --promote <modality> <version>   # shadow becomes the c
 scripts/publish-model.sh --retire  <modality> <version>   # drop the shadow
 ```
 
-`<version>` must be the running shadow's version; otherwise the Lambda refuses and changes
+A published `[version]` must be `YYYY-MM-DD` or `YYYY-MM-DD.N` (default: today's UTC date).
+The phone app refuses any other name, so the script and the Lambda both reject it up front.
+
+For `--promote`/`--retire`, `<version>` must be the running shadow's version; otherwise the Lambda refuses and changes
 nothing (for example `shadow is 2026-12-08, not 2026-12-09; nothing changed`). The script
 exits 1 on any refusal.
 

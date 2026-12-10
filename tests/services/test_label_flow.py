@@ -254,7 +254,7 @@ def test_late_label_after_supersede_with_no_rows_is_not_counted(env):
     env.s3.put_object(Bucket=BUCKET, Key="models/ear/shadow.json", Body=json.dumps(
         {"modality": "ear", "version": "local-test", "publishedAt": 1, "specVersion": "2.0", "sizeBytes": 1,
          "sha256": "ef" * 32, "bundle": "b", "files": ["a"]}).encode())
-    _admin(env, "publish_shadow", "newer")
+    _admin(env, "publish_shadow", "2026-12-10")
     status, body = env.post(exam())
 
     assert (status, body["counted"]) == (200, False)

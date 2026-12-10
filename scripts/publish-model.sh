@@ -148,11 +148,15 @@ SRC="${2:?usage: publish-model.sh <modality> <source-dir|bundle.tar.bz2> [versio
 VERSION="${3:-$(date -u +%Y-%m-%d)}"
 check_modality "$MODALITY"
 [ -e "$SRC" ] || die "source not found: $SRC"
+# Phones refuse any other format (services/common/versions.py RELEASE_PATTERN).
+[[ "$VERSION" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$ ]] \
+  || die "version must be YYYY-MM-DD or YYYY-MM-DD.N (the format the phone app accepts); got $VERSION"
 
 # Bump the revision if this date already has a publish.
 BASE_VERSION="$VERSION"
 REV=1
 while exists "models/$MODALITY/$VERSION/publish.json"; do
+  [[ "$BASE_VERSION" != *.* ]] || die "$BASE_VERSION is already published; pick another revision"
   REV=$((REV + 1))
   VERSION="$BASE_VERSION.$REV"
 done
