@@ -20,6 +20,21 @@ more often and p < 0.05, the trial says "ready to promote". If 200 labels are re
 that, it says "should retire". Nothing changes on phones until the engineer runs one of the
 commands in the email.
 
+## Live delivery test (2026-12-10)
+
+1. Confirmed the email subscription on the `ai-for-life-dev-ml-alerts` topic.
+2. Started a test skin shadow `2026-12-10.98` on dev (`publish-model.sh --slot shadow`).
+3. On the emulator: downloaded the shadow, ran one skin exam, added a clinician label. The
+   trial row `skin / 2026-12-04#2026-12-10.98` opened with `both_right = 1`.
+4. Invoked the `ai-for-life-dev-trial-digest` Lambda by hand. It returned
+   `{"sent": true, "trials": 1}` and the digest email arrived in the subscribed inbox.
+5. Retired the shadow. The trial row is `retired`; skin `current.json` is still `2026-12-04`.
+
+The "shadow trial started" and decision emails go through the same topic. They were not sent
+live because they need a SageMaker model approval and a trial of at least 50 labels.
+
+## Example emails
+
 The examples below were produced by the deployed message code (`services/shadow_trials/report.py`
 and `services/retrain/publish.py`) with **made-up counts**, because no real trial has reached
 a decision yet. Reviewer IDs are replaced with placeholders.
