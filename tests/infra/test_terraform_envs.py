@@ -98,3 +98,13 @@ def test_model_admin_role_can_list_models_so_missing_keys_are_404():
     text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
     assert "ListModelPrefixForModelAdmin" in text
     assert '"model_admin.handler.handler"' in text
+
+
+def test_only_model_admin_policy_chain_excludes_lambda_invoke_for_ingest_and_digest():
+    # Lambdas only notify; promotion is always human, so the internet-facing ingest role
+    # and the digest role must not be able to invoke model_admin.
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    for name in ("ingest", "digest"):
+        m = re.search(rf'resource "aws_iam_role_policy" "{name}" \{{.*?\n\}}\n', text, re.S)
+        assert m, name
+        assert "lambda:InvokeFunction" not in m.group(0), name

@@ -166,12 +166,6 @@ resource "aws_iam_role_policy" "ingest" {
         Effect   = "Allow"
         Action   = "sns:Publish"
         Resource = var.alert_topic_arn
-      },
-      {
-        Sid      = "InvokeModelAdmin"
-        Effect   = "Allow"
-        Action   = "lambda:InvokeFunction"
-        Resource = aws_lambda_function.model_admin.arn
       }
     ]
   })
@@ -395,7 +389,7 @@ resource "aws_iam_role_policy" "model_admin" {
 
 resource "aws_lambda_function" "model_admin" {
   function_name    = local.models
-  description      = "Promote, retire and roll back shadow models (invoked by labels, digest and engineers)"
+  description      = "Promote, retire and roll back shadow models (invoked by engineers and the retrain publish Lambda; never by the ingest or digest Lambdas)"
   role             = aws_iam_role.model_admin.arn
   runtime          = "python3.12"
   handler          = "model_admin.handler.handler"
@@ -456,12 +450,6 @@ resource "aws_iam_role_policy" "digest" {
         Effect   = "Allow"
         Action   = "sns:Publish"
         Resource = var.alert_topic_arn
-      },
-      {
-        Sid      = "InvokeModelAdmin"
-        Effect   = "Allow"
-        Action   = "lambda:InvokeFunction"
-        Resource = aws_lambda_function.model_admin.arn
       }
     ]
   })
