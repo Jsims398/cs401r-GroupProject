@@ -150,10 +150,11 @@ Conventions carried over from `cs401r-jsims1`:
 ### Phase 4 — SageMaker training
 - [ ] 4.1 (Optional, see architecture.md §7) Port `sagemaker` module (domain + user profile)
 - [x] 4.2 (module only; schedule + pipeline role come with 4.3) New `ml_pipeline` module: 4 model package groups, pipeline execution role, EventBridge schedule (disabled by default)
-- [ ] 4.3 (all four built 2026-12-09; first cloud run pending spot capacity) `ml/pipeline/pipeline.py`: Prepare (Processing) → Train (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate (Processing) → Register (Processing: PendingManualApproval if the gate passed, else the step fails with the reasons; publishing happens on approval, architecture.md §6.6)
+- [x] 4.3 (all four built 2026-12-09; Quick runs of all four succeeded on AWS 2026-12-09, on on-demand GPUs because spot had no capacity: `run --on-demand`) `ml/pipeline/pipeline.py`: Prepare (Processing) → Train (ml.g6.xlarge, spot; the account has no CPU training quota, see [architecture.md](architecture.md) §2) → Evaluate (Processing) → Register (Processing: PendingManualApproval if the gate passed, else the step fails with the reasons; publishing happens on approval, architecture.md §6.6)
 - [ ] 4.4 First real run on **lung** (cheapest), then heart, ear, skin; save evidence to `docs/evidence/`
 - [ ] 4.5 Cost estimate + teardown script
 - [ ] 4.7 Automatic retraining (architecture.md §15, [retrain-runbook.md](retrain-runbook.md))
+- [x] 4.8 (2026-12-09) Feature Store + Glue + Athena (architecture.md §16, `environments/dev-data`, 26 resources): offline feature groups `ai-for-life-dev-<m>-samples` written by Prepare (lineage + quality features, definitions in `ml/contracts/features.json`); Glue job `ai-for-life-dev-curate` → `app_labels`, `model_evaluations`; Glue database `ai_for_life_dev_ml`; Athena workgroup `ai-for-life-dev-ml` with saved lineage, drift, field-accuracy, label-flow and evaluation-history queries
   - [x] 4.7.1 Trigger Lambda: hourly, ≥ 20 new labels per modality → snapshot → start pipeline; waits while a candidate is in review or a pipeline runs (2026-12-08, deployed)
   - [x] 4.7.2 Publish Lambda: `Approved` pipeline package → `models/<modality>/<version>/` + `current.json` (2026-12-08, deployed, verified on real events)
   - [x] 4.7.3 SNS alerts topic + pipeline-failure rule (2026-12-08, deployed; subscribers still to add)

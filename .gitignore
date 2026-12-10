@@ -52,3 +52,6 @@ Thumbs.db
 # Lambda zips built by terraform (archive_file)
 infrastructure/**/.build/
 tests/e2e/.out/
+
+# terraform plan files
+infrastructure/**/tfplan

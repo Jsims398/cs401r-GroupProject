@@ -2,7 +2,8 @@
 
 Writes, under `out`:
   train.npz, val.npz, test.npz, field_test.npz
-      X (N, 2, 64, 157) float32, y (N, 3) float32, mask (N, 3) float32, groups (N,)
+      X (N, 2, 64, 157) float32, y (N, 3) float32, mask (N, 3) float32, groups (N,),
+      ids (N,) <source>/<record> or app_feedback/<examId> (Feature Store sample_id)
       heads: [audible_abnormal, has_systolic_murmur, has_diastolic_murmur]; mask 0 = no label for that head
   splits.json, data_card.json
 
@@ -60,7 +61,8 @@ def physionet_records(root: Path) -> list:
                 if len(parts) == 2:
                     records.append({"source": PHYSIONET, "path": root / sub / parts[0], "kind": "wfdb",
                                     "label": [1.0 if int(parts[1]) == 1 else 0.0, 0.0, 0.0],
-                                    "mask": [1.0, 0.0, 0.0], "group": f"physio_{sub}_{parts[0]}"})
+                                    "mask": [1.0, 0.0, 0.0], "group": f"physio_{sub}_{parts[0]}",
+                                    "id": f"{PHYSIONET}/{sub}/{parts[0]}"})
     return records
 
 
@@ -76,7 +78,7 @@ def circor_records(root: Path) -> list:
         for name in by_patient.get(str(pid), []):
             records.append({"source": CIRCOR, "path": root / "training_data" / name, "kind": "wav",
                             "label": [float(v) for v in label], "mask": [float(v) for v in mask],
-                            "group": f"circor_{pid}"})
+                            "group": f"circor_{pid}", "id": f"{CIRCOR}/{name}"})
     return records
 
 
@@ -105,7 +107,7 @@ def load_feedback(snapshot_dir: Path | None) -> tuple:
             continue
         out[row["split"]].append({"source": "app_feedback", "path": snapshot_dir / row["exam_id"] / wavs[0],
                                   "kind": "wav", "label": [value, 0.0, 0.0], "mask": [1.0, 0.0, 0.0],
-                                  "group": f"app:{row['exam_id']}"})
+                                  "group": f"app:{row['exam_id']}", "id": f"app_feedback/{row['exam_id']}"})
     return out, skipped
 
 
@@ -128,7 +130,8 @@ def _arrays(X, records):
     return (np.asarray(X, dtype=np.float32).reshape(-1, 2, 64, 157),
             np.asarray([r["label"] for r in records], dtype=np.float32).reshape(-1, HEADS),
             np.asarray([r["mask"] for r in records], dtype=np.float32).reshape(-1, HEADS),
-            np.asarray([r["group"] for r in records], dtype=str))
+            np.asarray([r["group"] for r in records], dtype=str),
+            np.asarray([r["id"] for r in records], dtype=str))
 
 
 def prepare(input_root: Path, out: Path, snapshot_dir: Path | None = None, quick: bool = False) -> dict:
@@ -174,8 +177,8 @@ def prepare(input_root: Path, out: Path, snapshot_dir: Path | None = None, quick
             {k: parts[k][0][1][:, 0].astype(int) for k in ("val", "test")}, c["classes"],
             c["min_per_class_in_val_and_test"]))
 
-    for name, ((X, y, m, g), _) in parts.items():
-        np.savez(out / f"{name}.npz", X=X, y=y, mask=m, groups=g)
+    for name, ((X, y, m, g, i), _) in parts.items():
+        np.savez(out / f"{name}.npz", X=X, y=y, mask=m, groups=g, ids=i)
     write_json(out / "splits.json", {"by": "patient for CirCor, recording for PhysioNet (app exams: examId)",
                                      "seed": split["seed"], **split_groups})
     card = {
@@ -194,7 +197,7 @@ def prepare(input_root: Path, out: Path, snapshot_dir: Path | None = None, quick
                           **{f"{head}_labelled": int((m[:, h] > 0).sum()) for h, head in enumerate(H.HEART_HEAD_NAMES)},
                           "by_source": {s: sum(1 for r in kept if r["source"] == s)
                                         for s in sorted({r["source"] for r in kept})}}
-                   for name, ((X, y, m, g), kept) in parts.items()},
+                   for name, ((X, y, m, g, _), kept) in parts.items()},
         "groups": {name: len(g) for name, g in split_groups.items()},
         "checks": results,
     }

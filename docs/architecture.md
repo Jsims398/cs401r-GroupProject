@@ -812,3 +812,106 @@ app repo workflows (shadow, promote, approve) from the shadow-release design.
 
 Operating it: [retrain-runbook.md](retrain-runbook.md).
 
+
+## 16. Feature Store, Glue and Athena (2026-12-09)
+
+**What they are for.** Three questions the platform could not answer without digging through S3 by hand:
+
+1. **Lineage:** which exact samples (with their split, label, patient group and dataset version) did
+   model package X train and test on?
+2. **Drift:** does the data the app sends look like the data the models were trained on?
+3. **Field performance and history:** how often do the live and shadow models agree with clinicians,
+   and how have pipeline runs compared with their champions over time?
+
+```text
+ Prepare (every pipeline run) ──PutRecord──► Feature Store  ai-for-life-dev-<m>-samples  (offline store only)
+     one record per sample                     s3://<data>/feature-store/  ─┐
+                                                                            │  Glue Data Catalog
+ Glue job ai-for-life-dev-curate (daily 07:00 UTC, Python shell, 1/16 DPU)  ├─► ai_for_life_dev_ml
+   app-uploads/labeled/*/label.json + raw/ ─► curated/app_labels/          ─┤     <m>_samples (4)
+   models/*/runs/*/evaluation/evaluation.json ─► curated/model_evaluations/ ┘     app_labels, model_evaluations
+                                                                                       │
+                                               Athena workgroup ai-for-life-dev-ml ◄───┘ saved queries
+```
+
+**Feature Store.** One offline-only feature group per modality, `ai-for-life-dev-<m>-samples`. Record
+identifier `sample_id`, event time `event_time` (when the Prepare run started); the offline store keeps
+every run's records, so `pipeline_execution_id` picks out one run's training set.
+
+| Feature | What |
+|---|---|
+| `sample_id` | `icbhi_2017/<wav>@<start>-<end>` (one breathing cycle), `challenge-2016/<subset>/<record>`, `circor_2022/<wav>`, `<dataset>/<image path>`, or `app_feedback/<examId>` |
+| `source`, `source_version` | dataset and its manifest hash (§4.2), or `app_feedback` and the snapshot name |
+| `group_id`, `split`, `label`, `label_index` | the unit splits are made by (patient, lesion, exam), where the sample went, its class |
+| `pipeline_execution_id`, `code_version`, `quick` | the run that prepared it |
+| audio quality (lung, heart) | `spectral_centroid`, `active_frame_fraction`, `mel_p05`, `mel_p95`, `low_band_mean`, `high_band_mean`, `frame_energy_std`, `delta_abs_mean`, computed on the model's input (log-mel normalized per sample, so absolute loudness is already gone) |
+| image quality (ear, skin) | `width`, `height`, `file_bytes`, `mean_red/green/blue`, `brightness_std` (contrast), `sharpness` (variance of the Laplacian) |
+
+- The definitions are in one file, `ml/contracts/features.json`. Prepare
+  (`ml/processing/features.py`) builds records from it, and Terraform creates the feature groups from
+  it, so the two cannot disagree.
+- Changing a feature group's definitions means replacing it: add a new group rather than editing one.
+- Prepare also writes `features.csv` next to its other outputs.
+- If any record fails to write, the step fails. The store is the lineage record, so a run without it
+  should not produce a model.
+- Register adds `feature_group` to the model package metadata. A package's samples are that group's
+  rows whose `pipeline_execution_id` is the end of its `pipeline_execution_arn`.
+- **Why no online store:** nothing serves features at inference time. The phone computes its own input
+  from the recording or photo, so an online store would cost money and do nothing.
+
+**Glue.**
+- **Database:** `ai_for_life_dev_ml` holds the four offline-store tables, which Feature Store created,
+  and two curated tables, which Terraform defines.
+- **Curated tables:** both use partition projection on `modality`, so no crawler is needed.
+- **Curation job:** `ai-for-life-dev-curate` (`ml/glue/curate.py`) rewrites the curated tables in full on
+  each run, because they're small:
+  - `app_labels`: one row per `label.json`.
+    - Whether a label is usable for training, and if not why (`skip_reason`), comes from the retrain
+      trigger's own code (`services/retrain/feedback.parse_label`, loaded from `code/glue/services.zip`).
+      The table and the trigger therefore count the same labels.
+    - It also records `split` (train or field_test, §4.6), whether the exam upload is complete, and
+      whether the live and shadow models matched the clinician.
+  - `model_evaluations`: one row per pipeline `evaluation.json`. It holds the primary metric for the
+    candidate and the champion, the 95% CI of the difference, the gate result and reasons, the parity
+    check, the test overlap flag, and the full metrics as JSON.
+
+**Athena.**
+- The workgroup `ai-for-life-dev-ml` enforces KMS-encrypted results in `s3://<artifacts>/athena-results/`
+  and a 1 GB scan limit per query. The tables are a few MB.
+- Saved queries:
+
+| Query | Answers |
+|---|---|
+| `<m>-training-set-of-a-run` | samples per split, source, dataset version and label for one execution (lineage) |
+| `<m>-app-vs-training-drift` | per quality feature, standardized difference between app samples and the training split in the newest full run. Beyond about ±0.5, check before trusting the model on app data |
+| `app-field-accuracy` | live and shadow model accuracy on usable clinician labels, per modality, model version and week |
+| `app-label-flow` | labels per modality and week, how many count toward the 20 that start a retrain, why the rest don't |
+| `pipeline-evaluation-history` | every evaluation: candidate vs champion, CI, gate, parity |
+
+**Privacy.**
+- Patient data stays in the account and under the project key:
+  - curated tables in the data bucket (`curated/`)
+  - the offline store in the data bucket (`feature-store/`)
+  - query results encrypted with the project key
+- `app_labels` has no exam metadata (no age, sex or device). It holds the label document's fields and
+  counts only.
+
+**Infrastructure.**
+- Lives in `infrastructure/modules/data_catalog`, applied as its own stack, `environments/dev-data`
+  (26 resources).
+- Like `dev-retrain`, it only adds resources. It looks up the buckets, key and MLEngineer role by name.
+- MLEngineer gets an inline policy, `feature-store`, with:
+  - `PutRecord` on the four groups
+  - write access to `feature-store/`
+  - Glue table access for the four tables
+- The curation job has its own role, `ai-for-life-dev-GlueCurate`. It can read labels and evaluations,
+  write `curated/`, and read its code.
+
+**Cost (estimate).**
+
+| Item | Estimate |
+|---|---|
+| Feature Store writes | about $1.25 per million records. One full run of all four modalities is about 25,000 records, so a few cents |
+| Glue job | 1/16 DPU at $0.44 per DPU-hour, about 15 s a day: under $0.05 a month |
+| Athena | $5 per TB scanned, over tables of a few MB: effectively free |
+| Glue Data Catalog | within the free tier |

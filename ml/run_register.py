@@ -21,6 +21,7 @@ def main() -> None:
     ap.add_argument("--model-group", required=True)
     ap.add_argument("--image-uri", required=True, help="inference image recorded on the package")
     ap.add_argument("--training-image", default="")
+    ap.add_argument("--feature-group", default="", help="Feature Store group holding the training samples")
     ap.add_argument("--execution-arn", required=True)
     ap.add_argument("--git-sha", default="unknown")
     ap.add_argument("--region", default=None)
@@ -35,7 +36,8 @@ def main() -> None:
                           modality=args.modality, group=args.model_group, model_uri=args.model_uri,
                           evaluation_uri=args.evaluation_uri, image_uri=args.image_uri,
                           execution_arn=args.execution_arn, git_sha=args.git_sha,
-                          training_image=args.training_image)
+                          training_image=args.training_image,
+                          feature_group=args.feature_group)
     except GateFailed as err:
         fail(str(err))
     log(str(result))

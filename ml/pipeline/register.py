@@ -53,7 +53,8 @@ def copy_app_files(s3, model_uri: str) -> str:
 
 
 def register(sm, s3, evaluation: dict, *, modality: str, group: str, model_uri: str, evaluation_uri: str,
-             image_uri: str, execution_arn: str, git_sha: str, training_image: str = "") -> dict:
+             image_uri: str, execution_arn: str, git_sha: str, training_image: str = "",
+             feature_group: str = "") -> dict:
     if evaluation.get("quick"):
         return {"registered": False, "reason": "Quick run: evaluated, never registered"}
     if not evaluation["gate"]["passed"]:
@@ -72,6 +73,8 @@ def register(sm, s3, evaluation: dict, *, modality: str, group: str, model_uri: 
         "needs_code_changes": str(evaluation.get("needs_code_changes", False)).lower(),
         "image_uri": image_uri,
         "training_image": training_image or "unknown",
+        # the training samples: this feature group's records with pipeline_execution_id = the execution's ID
+        "feature_group": feature_group or "none",
     }
     for source, version in (evaluation.get("data_sources") or {}).items():
         props[f"data_{source}"] = version

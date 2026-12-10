@@ -228,7 +228,7 @@ def extract_lung_cycle(wav_path, start_time, end_time,
 
 
 def load_lung_spectrograms(cycles, use_cache=True, audio_dir=None,
-                           cache_path=LUNG_CACHE_PATH):
+                           cache_path=LUNG_CACHE_PATH, kept_out=None):
     """Load all lung cycles, compute mel spectrograms, and cache to .npz.
 
     Caches loaded WAV files in memory so multiple cycles from the same
@@ -236,6 +236,9 @@ def load_lung_spectrograms(cycles, use_cache=True, audio_dir=None,
 
     audio_dir defaults to ICBHI_AUDIO_DIR. cache_path=None neither reads nor
     writes a cache (pipeline jobs: the Prepare step's output is the cache).
+
+    kept_out: an optional list; the index in `cycles` of every returned
+    spectrogram is appended to it (some cycles are skipped as too short).
 
     Returns: (specs, labels, patient_ids, files)
     """
@@ -285,6 +288,8 @@ def load_lung_spectrograms(cycles, use_cache=True, audio_dir=None,
             all_labels.append(c['label'])
             all_pids.append(c['patient_id'])
             all_files.append(c['file'])
+            if kept_out is not None:
+                kept_out.append(i)
 
         except Exception as e:
             errors.append((c['file'], str(e)))

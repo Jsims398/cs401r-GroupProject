@@ -86,3 +86,8 @@ def pipeline_name(modality: str) -> str:
 
 def model_group(modality: str) -> str:
     return f"{PREFIX}-{modality}"
+
+
+def feature_group(modality: str) -> str:
+    """Feature Store group with one record per prepared sample (architecture.md §16)."""
+    return f"{PREFIX}-{modality}-samples"

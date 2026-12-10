@@ -1,7 +1,8 @@
 """Prepare step for lung (ICBHI 2017 + labelled app exams).
 
 Writes, under `out`:
-  train.npz, val.npz, test.npz, field_test.npz   X (N, 2, 64, 309) float32, y (N,) 4-class index, groups (N,)
+  train.npz, val.npz, test.npz, field_test.npz   X (N, 2, 64, 309) float32, y (N,) 4-class index, groups (N,),
+                   ids (N,) icbhi_2017/<wav>@<start>-<end> or app_feedback/<examId> (Feature Store sample_id)
   splits.json      groups per split (patients; app exams as "app:<examId>")
   data_card.json   sources and versions, counts per split and class, contract check results
 
@@ -44,7 +45,7 @@ def _app_cycle(path: Path):
 
 def load_feedback(snapshot_dir: Path, app_labels: dict, classes: list) -> tuple:
     """Labelled app exams from an app_feedback snapshot -> {split: (X, y, groups)}, skipped counts."""
-    out = {"train": ([], [], []), "field_test": ([], [], [])}
+    out = {"train": ([], [], [], []), "field_test": ([], [], [], [])}
     skipped = {}
     labels_csv = snapshot_dir / "labels.csv"
     if not labels_csv.exists():
@@ -63,16 +64,22 @@ def load_feedback(snapshot_dir: Path, app_labels: dict, classes: list) -> tuple:
                 log(f"skipping app exam {row['exam_id']}: {err}")
                 skipped["decode_error"] = skipped.get("decode_error", 0) + 1
                 continue
-            X, y, g = out[row["split"]]
+            X, y, g, ids = out[row["split"]]
             X.append(mel)
             y.append(classes.index(cls))
             g.append(f"app:{row['exam_id']}")
+            ids.append(f"app_feedback/{row['exam_id']}")
     return out, skipped
 
 
-def _save(path: Path, X, y, groups) -> None:
+def _save(path: Path, X, y, groups, ids) -> None:
     X = np.asarray(X, dtype=np.float32) if len(X) else np.zeros((0, 2, 64, 309), dtype=np.float32)
-    np.savez(path, X=X, y=np.asarray(y, dtype=np.int64), groups=np.asarray(groups, dtype=str))
+    np.savez(path, X=X, y=np.asarray(y, dtype=np.int64), groups=np.asarray(groups, dtype=str),
+             ids=np.asarray(ids, dtype=str))
+
+
+def cycle_id(cycle: dict) -> str:
+    return f"icbhi_2017/{cycle['file']}@{cycle['start']:.3f}-{cycle['end']:.3f}"
 
 
 def prepare(icbhi_root: Path, out: Path, snapshot_dir: Path | None = None, quick: bool = False) -> dict:
@@ -99,14 +106,16 @@ def prepare(icbhi_root: Path, out: Path, snapshot_dir: Path | None = None, quick
     log(f"cycles: train {len(tr_c)}, val {len(va_c)}, test {len(te_c)}")
 
     wanted = tr_c + va_c + te_c
+    kept = []
     specs, labels, pids, _ = L.load_lung_spectrograms(wanted, use_cache=False, audio_dir=str(audio_dir),
-                                                      cache_path=None)
+                                                      cache_path=None, kept_out=kept)
+    ids = np.asarray([cycle_id(wanted[i]) for i in kept], dtype=str)
     results.append(checks.check_decoded(len(labels), len(wanted)))
     results.append(checks.check_labels(labels, classes))
     tr_i, va_i, te_i = L.build_lung_split_indices(pids, tr_c, va_c, te_c)
     pids = np.asarray(pids)
 
-    feedback, fb_skipped = ({"train": ([], [], []), "field_test": ([], [], [])}, {})
+    feedback, fb_skipped = ({"train": ([], [], [], []), "field_test": ([], [], [], [])}, {})
     if snapshot_dir:
         feedback, fb_skipped = load_feedback(snapshot_dir, c["app_labels"], classes)
     fb_tr, fb_ft = feedback["train"], feedback["field_test"]
@@ -114,9 +123,10 @@ def prepare(icbhi_root: Path, out: Path, snapshot_dir: Path | None = None, quick
     parts = {
         "train": (np.concatenate([specs[tr_i], np.asarray(fb_tr[0], np.float32).reshape(-1, *specs.shape[1:])]),
                   np.concatenate([labels[tr_i], np.asarray(fb_tr[1], np.int64)]),
-                  np.concatenate([pids[tr_i], np.asarray(fb_tr[2], dtype=str)])),
-        "val": (specs[va_i], labels[va_i], pids[va_i]),
-        "test": (specs[te_i], labels[te_i], pids[te_i]),
+                  np.concatenate([pids[tr_i], np.asarray(fb_tr[2], dtype=str)]),
+                  np.concatenate([ids[tr_i], np.asarray(fb_tr[3], dtype=str)])),
+        "val": (specs[va_i], labels[va_i], pids[va_i], ids[va_i]),
+        "test": (specs[te_i], labels[te_i], pids[te_i], ids[te_i]),
         "field_test": fb_ft,
     }
     groups = {k: sorted(set(map(str, v[2]))) for k, v in parts.items()}
@@ -125,8 +135,8 @@ def prepare(icbhi_root: Path, out: Path, snapshot_dir: Path | None = None, quick
         results.append(checks.check_min_per_class({"val": parts["val"][1], "test": parts["test"][1]}, classes,
                                                   c["min_per_class_in_val_and_test"]))
 
-    for name, (X, y, g) in parts.items():
-        _save(out / f"{name}.npz", X, y, g)
+    for name, (X, y, g, i) in parts.items():
+        _save(out / f"{name}.npz", X, y, g, i)
     write_json(out / "splits.json", {"by": "patient (app exams: examId)", "seed": split["seed"], **groups})
     card = {
         "modality": "lung",
@@ -136,7 +146,7 @@ def prepare(icbhi_root: Path, out: Path, snapshot_dir: Path | None = None, quick
         "feedback_skipped": fb_skipped,
         "classes": classes,
         "counts": {name: {cls: int((np.asarray(y) == i).sum()) for i, cls in enumerate(classes)}
-                   for name, (_, y, _) in parts.items()},
+                   for name, (_, y, _, _) in parts.items()},
         "groups": {name: len(g) for name, g in groups.items()},
         "checks": results,
     }

@@ -118,7 +118,7 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session, spot: 
             base_job_name=f"{modality}-{job}", sagemaker_session=session, env=env,
             output_kms_key=kms_key, code_location=code_uri, max_runtime_in_seconds=3 * 3600)
 
-    # 1. Prepare: contract checks, splits, arrays -------------------------------------------------
+    # 1. Prepare: contract checks, splits, arrays, per-sample Feature Store records ----------------
     prepare = ProcessingStep("Prepare", step_args=processor(config.PREPARE_INSTANCE, "prepare").run(
         code="run_prepare.py", source_dir=str(source_dir),
         inputs=[ProcessingInput(source=f"s3://{account.data_bucket}/datasets/{modality}/{name}/",
@@ -128,7 +128,8 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session, spot: 
                                   destination=processed_uri)],
         arguments=["--modality", modality, *spec.prepare_args, "--output", "/opt/ml/processing/prepared",
                    Join(on="", values=["--feedback-uri=", feedback_uri]), "--quick", quick,
-                   "--region", account.region],
+                   "--region", account.region, "--feature-group", config.feature_group(modality),
+                   "--execution-id", exec_id],
     ))
 
     # 2. Train (GPU, spot unless built with spot=False) -------------------------------------------
@@ -189,7 +190,8 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session, spot: 
                    "--model-uri", model_uri, "--model-group", config.model_group(modality),
                    "--image-uri", inference_image, "--training-image", training_image,
                    "--execution-arn", ExecutionVariables.PIPELINE_EXECUTION_ARN,
-                   "--git-sha", code_label, "--region", account.region],
+                   "--git-sha", code_label, "--region", account.region,
+                   "--feature-group", config.feature_group(modality)],
     ))
 
     return Pipeline(name=config.pipeline_name(modality), parameters=parameters,
