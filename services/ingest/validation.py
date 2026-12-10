@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass, field
 
+from common.versions import VERSION_PATTERN, VERSION_RULE
 from shadow_trials.labels import ALLOWED, MODALITIES, model_labels
 
 MAX_FILES = 10
@@ -10,7 +11,6 @@ TRUTH_SOURCES = ("confirmed", "review")
 
 _EXAM_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
-_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _REVIEWER = re.compile(r"^[A-Za-z0-9 ._-]{1,64}$")
 
 
@@ -118,7 +118,7 @@ def _modality(value) -> str:
 
 
 def _version(value, name: str) -> str:
-    _require(isinstance(value, str) and _VERSION.match(value), f"{name} must be 1-64 letters, digits . _ -")
+    _require(isinstance(value, str) and VERSION_PATTERN.match(value), f"{name} must be {VERSION_RULE}")
     return value
 
 

@@ -27,6 +27,11 @@ def trial_key(modality: str, pair: str) -> str:
     return f"{modality}#{pair}"
 
 
+def closed_key(shadow_version: str) -> str:
+    """Sort key of the tombstone row model_admin writes when a shadow version is closed."""
+    return f"~closed#{shadow_version}"
+
+
 def record_outcome(ddb, outcomes_table: str, trials_table: str, req, out) -> str:
     """Stores the label outcome; returns "counted", "duplicate" or "not_counted".
 
@@ -57,9 +62,10 @@ def record_outcome(ddb, outcomes_table: str, trials_table: str, req, out) -> str
         return "not_counted"
 
     update = _count_update(trials_table, req.modality, req.pair, out, old)
+    not_closed = _not_closed_check(trials_table, req.modality, req.shadow_version)
     client = ddb.meta.client
     try:
-        client.transact_write_items(TransactItems=[put, update])
+        client.transact_write_items(TransactItems=[put, update, not_closed])
     except client.exceptions.TransactionCanceledException as e:
         codes = [r.get("Code") for r in e.response.get("CancellationReasons", [])]
         if _TRANSIENT & set(codes):
@@ -67,8 +73,8 @@ def record_outcome(ddb, outcomes_table: str, trials_table: str, req, out) -> str
         if codes[:1] == ["ConditionalCheckFailed"]:
             # Another request wrote this exam first: same label is a duplicate, else locked.
             return _resolve_lost_race(outcomes, req)
-        if len(codes) > 1 and codes[1] == "ConditionalCheckFailed":
-            # Trial row stopped being open (decided/superseded) in the meantime.
+        if "ConditionalCheckFailed" in codes[1:]:
+            # Trial row stopped being open, or its shadow was closed (tombstone), in the meantime.
             _put_only(ddb, put, req)
             return "not_counted"
         raise TransientConflict("busy, please retry") from None
@@ -222,6 +228,15 @@ def _count_update(table: str, modality: str, pair: str, new, old) -> dict:
         "ConditionExpression": "attribute_not_exists(#s) OR #s = :open",
         "ExpressionAttributeNames": names,
         "ExpressionAttributeValues": values,
+    }}
+
+
+def _not_closed_check(table: str, modality: str, shadow_version: str) -> dict:
+    return {"ConditionCheck": {
+        "TableName": table,
+        "Key": {"modality": modality, "pair": closed_key(shadow_version)},
+        "ConditionExpression": "attribute_not_exists(#p)",
+        "ExpressionAttributeNames": {"#p": "pair"},
     }}
 
 

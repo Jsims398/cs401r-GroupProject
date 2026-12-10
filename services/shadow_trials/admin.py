@@ -14,6 +14,7 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from shadow_trials.labels import MODALITIES
+from shadow_trials.store import closed_key
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -50,6 +51,7 @@ def close_shadow_trials(table, modality: str, shadow_version: str, final: str) -
     """Move every open/decided row of `modality` for this shadow version to `final`; return changed pairs."""
     if final not in _CLOSING:
         raise ValueError(f"final must be one of {_CLOSING}, got {final!r}")
+    tombstone_shadow(table, modality, shadow_version, final)
     return [
         row["pair"] for row in _rows(table, modality)
         if _shadow_of(row["pair"]) == shadow_version and _close_row(table, modality, row, final)
@@ -58,10 +60,21 @@ def close_shadow_trials(table, modality: str, shadow_version: str, final: str) -
 
 def supersede_other_shadows(table, modality: str, keep_shadow_version: str) -> list[str]:
     """Supersede open/decided rows of `modality` whose shadow is not `keep_shadow_version`; return changed pairs."""
-    return [
-        row["pair"] for row in _rows(table, modality)
+    closed = [
+        row for row in _rows(table, modality)
         if _shadow_of(row["pair"]) != keep_shadow_version and _close_row(table, modality, row, "superseded")
     ]
+    for shadow in {_shadow_of(row["pair"]) for row in closed}:
+        tombstone_shadow(table, modality, shadow, "superseded")
+    return [row["pair"] for row in closed]
+
+
+def tombstone_shadow(table, modality: str, shadow_version: str, final: str) -> None:
+    """Record that this shadow version is closed, so a late label cannot open a trial row for it.
+
+    The row has a closed status, so the digest and the close/supersede scans ignore it.
+    """
+    table.put_item(Item={"modality": modality, "pair": closed_key(shadow_version), "status": final})
 
 
 def _shadow_of(pair: str) -> str:

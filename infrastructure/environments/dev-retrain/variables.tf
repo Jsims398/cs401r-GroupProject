@@ -41,7 +41,7 @@ variable "publish_mode" {
 }
 
 variable "model_admin_function_name" {
-  description = "model-admin Lambda created by environments/dev; apply dev first. Default: <project>-<environment>-model-admin"
+  description = "model-admin Lambda created by environments/dev; apply dev-retrain before dev (model-admin is needed only at runtime). Default: <project>-<environment>-model-admin"
   type        = string
   default     = null
 }

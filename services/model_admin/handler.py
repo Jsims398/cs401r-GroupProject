@@ -18,8 +18,9 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
+from common.versions import VERSION_RULE, is_valid_version
 from model_dist.handler import SLOTS, pointer_key
-from shadow_trials.admin import close_shadow_trials, supersede_other_shadows
+from shadow_trials.admin import close_shadow_trials, supersede_other_shadows, tombstone_shadow
 from shadow_trials.labels import MODALITIES
 
 log = logging.getLogger()
@@ -85,8 +86,8 @@ def _validate(event: dict) -> tuple[str, str, str]:
         raise ValueError(f"modality must be one of {list(MODALITIES)}")
     if not isinstance(version, str) or not version:
         raise ValueError("version is required")
-    if "/" in version or ".." in version:
-        raise ValueError("version must not contain '/' or '..'")
+    if not is_valid_version(version):
+        raise ValueError(f"version must be {VERSION_RULE}")
     return action, modality, version
 
 
@@ -119,8 +120,16 @@ def _publish_shadow(deps: Deps, modality: str, version: str) -> tuple[int, list[
             f"specVersion mismatch: current is {current.get('specVersion')}, "
             f"{version} is {record['specVersion']}; nothing changed"
         )
+    if current is not None and version == current.get("version"):
+        raise ValueError(f"{version} is identical to the current model (same version); nothing changed")
+    if current is not None and record["sha256"] == current.get("sha256"):
+        raise ValueError(f"{version} is identical to the current model (same sha256); nothing changed")
+    replaced = _read_json(deps, pointer_key(modality, SHADOW))
     published_at = deps.now_ms()
     _write_pointer(deps, modality, SHADOW, version, record, published_at)
+    if replaced is not None and replaced.get("version") not in (None, version):
+        # The old shadow may have no trial rows yet; its late labels must not open one.
+        tombstone_shadow(deps.trials, modality, replaced["version"], "superseded")
     return published_at, supersede_other_shadows(deps.trials, modality, version)
 
 

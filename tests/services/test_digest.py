@@ -37,6 +37,18 @@ def test_digest_lists_running_trials_only(deps):
     assert "heart" in body and "23/6" in body and "baseline-1#old" not in body
 
 
+def test_digest_ignores_tombstone_rows(deps):
+    put_rows(deps.trials, "heart", {"~closed#2026-12-01": "retired", "~closed#2026-12-02": "superseded"})
+    assert handler({}, None, deps) == {"sent": False, "trials": 0} and deps.sent == []
+
+
+def test_digest_counts_line_is_not_called_confirmed(deps):
+    put_rows(deps.trials, "heart", {"baseline-1#s": "open"}, counts={"both_right": 1})
+    handler({}, None, deps)
+    body = deps.sent[0][1]
+    assert "  counts: 1 / 0 / 0 / 0" in body and "confirmed:" not in body
+
+
 def test_no_running_trials_sends_nothing(deps):
     assert handler({}, None, deps) == {"sent": False, "trials": 0} and deps.sent == []
 

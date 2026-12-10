@@ -128,7 +128,54 @@ def test_retire_deletes_shadow_and_marks_retired(deps):
                                {"action": "promote", "modality": "heart"},
                                {"action": "promote", "modality": "heart", "version": ""},
                                {"action": "publish_shadow", "modality": "heart", "version": "../x"},
-                               {"action": "publish_shadow", "modality": "heart", "version": "a/b"}])
+                               {"action": "publish_shadow", "modality": "heart", "version": "a/b"},
+                               {"action": "publish_shadow", "modality": "heart", "version": "v#1"},
+                               {"action": "publish_shadow", "modality": "heart", "version": "v 1"},
+                               {"action": "publish_shadow", "modality": "heart", "version": "v'1"},
+                               {"action": "promote", "modality": "heart", "version": "v" * 65},
+                               {"action": "promote", "modality": 5, "version": "v1"}])
 def test_bad_events_rejected(deps, e):
-    with pytest.raises(ValueError):
+    if isinstance(e.get("version"), str) and e["version"] and e["modality"] == "heart":
+        seed_publish(deps, "heart", e["version"])  # so only validation can refuse it
+    with pytest.raises(ValueError, match="version must be|action|modality|required"):
         handler(e, None, deps)
+    assert not exists(deps, "models/heart/shadow.json") and not exists(deps, "models/heart/current.json")
+    assert deps.trials.scan()["Items"] == []
+
+
+def test_publish_shadow_same_version_as_current_refused(deps):
+    seed_current(deps, "heart"); seed_publish(deps, "heart", "2026-11-01")
+    with pytest.raises(ValueError, match="identical to the current model"):
+        handler(ev("publish_shadow", "2026-11-01"), None, deps)
+    assert not exists(deps, "models/heart/shadow.json")
+
+
+def test_publish_shadow_same_sha_as_current_refused(deps):
+    seed_current(deps, "heart"); seed_publish(deps, "heart", "2026-12-08")  # both use sha "ab"*32
+    with pytest.raises(ValueError, match="identical to the current model"):
+        handler(ev("publish_shadow", "2026-12-08"), None, deps)
+    assert not exists(deps, "models/heart/shadow.json")
+
+
+def tombstone(deps, version, modality="heart"):
+    return status(deps.trials, modality, f"~closed#{version}")
+
+
+def test_promote_writes_tombstone_even_with_no_rows(deps):
+    seed_shadow(deps, "heart", "2026-12-08")
+    handler(ev("promote", "2026-12-08"), None, deps)
+    assert tombstone(deps, "2026-12-08") == "promoted"
+
+
+def test_retire_writes_tombstone_even_with_no_rows(deps):
+    seed_shadow(deps, "heart", "2026-12-08")
+    handler(ev("retire", "2026-12-08"), None, deps)
+    assert tombstone(deps, "2026-12-08") == "retired"
+
+
+def test_publish_shadow_tombstones_the_replaced_shadow_even_with_no_rows(deps):
+    seed_shadow(deps, "heart", "2026-12-01"); seed_publish(deps, "heart", "2026-12-08")
+    r = handler(ev("publish_shadow", "2026-12-08"), None, deps)
+    assert tombstone(deps, "2026-12-01") == "superseded"
+    assert tombstone(deps, "2026-12-08") is None
+    assert r["trials"] == []

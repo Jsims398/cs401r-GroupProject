@@ -100,6 +100,31 @@ def test_model_admin_role_can_list_models_so_missing_keys_are_404():
     assert '"model_admin.handler.handler"' in text
 
 
+def _model_admin_policy() -> str:
+    text = (ROOT / "infrastructure/modules/ingest_api/main.tf").read_text(encoding="utf-8")
+    m = re.search(r'resource "aws_iam_role_policy" "model_admin" \{.*?\n\}\n', text, re.S)
+    assert m
+    return m.group(0)
+
+
+def test_model_admin_can_write_only_pointer_files_in_s3():
+    policy = _model_admin_policy()
+    block = re.search(r'Sid\s*=\s*"ManageModelPointers".*?\n      \},', policy, re.S).group(0)
+    assert "models/*/current.json" in block and "models/*/shadow.json" in block
+    assert '/models/*"' not in block  # no wildcard write over published bundles
+    assert "s3:GetObject" not in block
+
+
+def test_model_admin_can_put_tombstone_rows():
+    block = re.search(r'Sid\s*=\s*"Trials".*?Resource', _model_admin_policy(), re.S).group(0)
+    assert "dynamodb:PutItem" in block and "dynamodb:UpdateItem" in block
+
+
+def test_dev_retrain_variable_gives_correct_apply_order():
+    text = (ROOT / "infrastructure/environments/dev-retrain/variables.tf").read_text(encoding="utf-8")
+    assert "apply dev first" not in text
+
+
 def test_only_model_admin_policy_chain_excludes_lambda_invoke_for_ingest_and_digest():
     # Lambdas only notify; promotion is always human, so the internet-facing ingest role
     # and the digest role must not be able to invoke model_admin.

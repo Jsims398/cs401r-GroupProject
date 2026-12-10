@@ -228,6 +228,46 @@ def test_superseded_row_not_counted(env):
     assert env.trial()["only_shadow_right"] == 1
 
 
+def _admin(env, action, version, modality="ear"):
+    from model_admin.handler import Deps as AdminDeps, handler as admin
+    ptr = {"modality": modality, "version": version, "publishedAt": 1, "specVersion": "2.0", "sizeBytes": 1,
+           "sha256": "cd" * 32, "bundle": "b.tar.bz2", "files": ["a.onnx"]}
+    rec = {k: v for k, v in ptr.items() if k not in ("modality", "publishedAt")}
+    put = lambda key, body: env.s3.put_object(Bucket=BUCKET, Key=key, Body=json.dumps(body).encode())
+    put(f"models/{modality}/{version}/publish.json", rec)
+    if action != "publish_shadow":
+        put(f"models/{modality}/shadow.json", ptr)
+    admin({"action": action, "modality": modality, "version": version}, None,
+          AdminDeps(s3=env.s3, bucket=BUCKET, trials=env.ddb.Table(TRIALS), now_ms=lambda: 5))
+
+
+@pytest.mark.parametrize("action", ["promote", "retire"])
+def test_late_label_after_close_with_no_rows_is_not_counted(env, action):
+    _admin(env, action, "local-test")
+    status, body = env.post(exam())
+
+    assert (status, body["counted"]) == (200, False)
+    assert env.trial() is None
+
+
+def test_late_label_after_supersede_with_no_rows_is_not_counted(env):
+    env.s3.put_object(Bucket=BUCKET, Key="models/ear/shadow.json", Body=json.dumps(
+        {"modality": "ear", "version": "local-test", "publishedAt": 1, "specVersion": "2.0", "sizeBytes": 1,
+         "sha256": "ef" * 32, "bundle": "b", "files": ["a"]}).encode())
+    _admin(env, "publish_shadow", "newer")
+    status, body = env.post(exam())
+
+    assert (status, body["counted"]) == (200, False)
+    assert env.trial() is None
+
+
+def test_label_for_unclosed_shadow_still_counts_with_other_tombstones(env):
+    _admin(env, "retire", "other-shadow")
+    status, body = env.post(exam())
+
+    assert (status, body["counted"]) == (200, True)
+
+
 def test_same_pair_in_two_modalities_kept_apart(env):
     env.post(exam())
     env.post(exam(), modality="skin", truthLabel="MEL", current={"label": "NV"}, shadow={"label": "MEL"})

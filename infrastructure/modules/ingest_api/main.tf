@@ -358,10 +358,20 @@ resource "aws_iam_role_policy" "model_admin" {
         Resource = "${aws_cloudwatch_log_group.model_admin.arn}:*"
       },
       {
-        Sid      = "ManageModelPointers"
+        Sid      = "ReadModels"
         Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Action   = "s3:GetObject"
         Resource = "${var.artifacts_bucket_arn}/models/*"
+      },
+      {
+        # The Lambda only ever writes or deletes the two pointer files, never a published bundle.
+        Sid    = "ManageModelPointers"
+        Effect = "Allow"
+        Action = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = [
+          "${var.artifacts_bucket_arn}/models/*/current.json",
+          "${var.artifacts_bucket_arn}/models/*/shadow.json",
+        ]
       },
       {
         # Without ListBucket a missing key is a 403, not the 404 the handler expects.
@@ -374,7 +384,7 @@ resource "aws_iam_role_policy" "model_admin" {
       {
         Sid      = "Trials"
         Effect   = "Allow"
-        Action   = ["dynamodb:Query", "dynamodb:UpdateItem"]
+        Action   = ["dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:PutItem"] # PutItem: tombstone rows for closed shadows
         Resource = aws_dynamodb_table.trials.arn
       },
       {

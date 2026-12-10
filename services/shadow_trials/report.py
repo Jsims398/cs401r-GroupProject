@@ -77,7 +77,7 @@ def _digest_block(row: dict, rule, admin_function: str) -> list[str]:
     lines = [
         f"{row['modality']}: {row['pair']} ({row['status']})",
         f"  n: {n}/{rule.n_min}",
-        f"  confirmed: {c['both_right']} / {c['only_current_right']} / {c['only_shadow_right']} / {c['both_wrong']}",
+        f"  counts: {c['both_right']} / {c['only_current_right']} / {c['only_shadow_right']} / {c['both_wrong']}",
         f"  McNemar exact test: p = {p:.4f}",
     ]
     if row["status"] == "decided":
