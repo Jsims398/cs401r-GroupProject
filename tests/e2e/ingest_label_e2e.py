@@ -1,6 +1,7 @@
 """End-to-end check of the ingest + label API on LocalStack ONLY (never real AWS).
 
-Usage: python tests/e2e/ingest_label_e2e.py <rest_api_id> <data_bucket> <stub_jsonl>
+Usage: python tests/e2e/ingest_label_e2e.py <rest_api_id> <data_bucket> <alert_topic_arn>
+The promote alert is read from an SQS queue ("e2e-alerts") subscribed to the SNS topic.
 The API key is read from the API_KEY environment variable and never printed.
 """
 import io
@@ -8,6 +9,7 @@ import json
 import os
 import struct
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -54,10 +56,32 @@ def post_multipart(url: str, fields: dict, filename: str, content: bytes) -> int
         return e.code
 
 
-def stub_records(path: str) -> list:
-    if not os.path.exists(path):
-        return []
-    return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+def localstack_client(service: str, region: str):
+    return boto3.client(service, endpoint_url=LOCALSTACK, region_name=region,
+                        aws_access_key_id="test", aws_secret_access_key="test")
+
+
+def ensure_alert_queue(sns, sqs, topic_arn: str, name: str = "e2e-alerts") -> str:
+    """Creates the test queue, subscribes it to the topic (raw delivery off) and empties it."""
+    queue_url = sqs.create_queue(QueueName=name)["QueueUrl"]
+    queue_arn = sqs.get_queue_attributes(QueueUrl=queue_url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+    sns.subscribe(TopicArn=topic_arn, Protocol="sqs", Endpoint=queue_arn,
+                  Attributes={"RawMessageDelivery": "false"})
+    sqs.purge_queue(QueueUrl=queue_url)
+    time.sleep(1)
+    return queue_url
+
+
+def drain_alerts(sqs, queue_url: str, wait_s: float = 8.0) -> list[dict]:
+    """Reads every alert that arrives within wait_s; returns [{"subject", "message"}]."""
+    found, deadline = [], time.time() + wait_s
+    while time.time() < deadline:
+        resp = sqs.receive_message(QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=1)
+        for m in resp.get("Messages", []):
+            envelope = json.loads(m["Body"])
+            found.append({"subject": envelope.get("Subject", ""), "message": envelope.get("Message", "")})
+            sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=m["ReceiptHandle"])
+    return found
 
 
 def check(ok: bool, message: str) -> None:
@@ -67,11 +91,13 @@ def check(ok: bool, message: str) -> None:
 
 
 def main():
-    api_id, bucket, stub_path = sys.argv[1:4]
+    api_id, bucket, topic_arn = sys.argv[1:4]
+    region = topic_arn.split(":")[3]
     api_key = os.environ["API_KEY"]
     base = f"{LOCALSTACK}/restapis/{api_id}/v1/_user_request_/"
-    s3 = boto3.client("s3", endpoint_url=LOCALSTACK, region_name="us-east-1",
-                      aws_access_key_id="test", aws_secret_access_key="test")
+    s3 = localstack_client("s3", region)
+    sqs = localstack_client("sqs", region)
+    queue_url = ensure_alert_queue(localstack_client("sns", region), sqs, topic_arn)
 
     print("== 1. upload a synthetic lung exam ==")
     exam = str(uuid.uuid4())
@@ -92,7 +118,6 @@ def main():
     check(expected <= keys, "raw/lung/<exam>/ has the WAV, metadata.json and _complete")
 
     print("== 2. six labels where only the shadow is right ==")
-    before = len(stub_records(stub_path))
     # A fresh shadow version per run: a decided trial stays decided, so reruns need a new pair.
     shadow_version = f"e2e-{uuid.uuid4().hex[:8]}"
     print(f"version pair: baseline-1#{shadow_version}")
@@ -105,16 +130,17 @@ def main():
         check(status == 200, f"POST label -> {status} {body}")
         decisions.append(body["decision"])
     check(decisions == ["open"] * 5 + ["promote"], f"decisions {decisions}")
-    new = stub_records(stub_path)[before:]
-    check(len(new) == 1 and new[0]["body"]["event_type"] == "model-promote", "one model-promote dispatch")
-    payload = new[0]["body"]["client_payload"]
-    check((payload["n"], payload["only_shadow_right"], payload["p_value"]) == (6, 6, 0.03125),
-          f"payload n=6 only_shadow_right=6 p=0.03125 (got {payload['n']}, {payload['only_shadow_right']}, {payload['p_value']})")
+    alerts = drain_alerts(sqs, queue_url)
+    check(len(alerts) == 1, f"exactly one SNS alert on the queue (got {len(alerts)})")
+    expect_subject = f"[AI for Life] lung shadow {shadow_version}: ready to promote"
+    check(alerts[0]["subject"] == expect_subject, f"alert subject is '{expect_subject}'")
+    for needle in ("n: 6", "only shadow right: 6", "p = 0.0312"):
+        check(needle in alerts[0]["message"], f"alert body contains '{needle}'")
 
     print("== 3. a seventh label is stored but not counted ==")
     status, body = post_json(base + f"exams/{uuid.uuid4()}/label", label, api_key)
     check(status == 200 and body["counted"] is False, f"7th label counted={body.get('counted')}")
-    check(len(stub_records(stub_path)) == before + 1, "still exactly one dispatch")
+    check(drain_alerts(sqs, queue_url, 3.0) == [], "no second alert")
 
     print("== 4. request without API key ==")
     status, _ = post_json(base + f"exams/{uuid.uuid4()}/label", label, None)

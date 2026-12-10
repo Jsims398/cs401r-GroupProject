@@ -14,6 +14,7 @@
 #   make local-destroy    tear the LocalStack stack down
 #   make e2e-model-release  invoke the dispatch Lambda on LocalStack against a GitHub stub
 #   make e2e-ingest-label   upload + label flow through the LocalStack API until a promote dispatch
+#   make e2e-shadow-ota     publish, trial, promote and retire a skin shadow model on LocalStack
 #   make local-clean      also stop LocalStack and drop local state
 
 INFRA_DIR  ?= infrastructure
@@ -25,7 +26,7 @@ PROJECT    := ai-for-life
 VENV_PY    := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,.venv/bin/python)
 
 .PHONY: fmt fmt-check validate check-names check-secrets check \
-        local-validate local-destroy local-clean e2e-model-release e2e-ingest-label
+        local-validate local-destroy local-clean e2e-model-release e2e-ingest-label e2e-shadow-ota
 
 fmt:
 	terraform fmt -recursive $(INFRA_DIR)
@@ -109,6 +110,9 @@ local-clean: local-destroy
 
 e2e-model-release:
 	@bash scripts/e2e-model-release.sh
+
+e2e-shadow-ota:
+	@bash scripts/e2e-shadow-ota.sh
 
 e2e-ingest-label:
 	@bash scripts/e2e-ingest-label.sh

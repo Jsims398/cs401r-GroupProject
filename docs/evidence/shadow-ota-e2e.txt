@@ -1,0 +1,46 @@
+== AI for Life - OTA shadow release e2e (LocalStack) ==
+date: 2026-12-10T05:36:58Z
+thresholds: n_min=6 n_max=10 p_max=0.05 (environments/local)
+
+== 0. reset skin state and subscribe the test queue ==
+PASS: models/skin/ and all trial rows cleared; queue e2e-alerts subscribed
+== 1. publish skin current and shadow ==
+PASS: publish-model.sh skin ../cs401r-android-app/app/src/main/assets/models/skin/current 2026-12-07 (exit 0)
+PASS: publish-model.sh --slot shadow skin (exit 0)
+PASS: no trial row yet (rows are created by the first label)
+== 2. manifests over HTTPS API Gateway ==
+PASS: current manifest -> 200, slot=current version=2026-12-07
+PASS: current url is https
+PASS: current bundle downloads without API key; size and sha256 match
+PASS: shadow manifest -> 200, slot=shadow version=2026-12-08
+PASS: shadow url is https
+PASS: shadow bundle downloads without API key; size and sha256 match
+== 3. six labels where only the shadow is right ==
+PASS: POST label -> 200
+PASS: POST label -> 200
+PASS: POST label -> 200
+PASS: POST label -> 200
+PASS: POST label -> 200
+PASS: POST label -> 200
+PASS: decisions ['open', 'open', 'open', 'open', 'open', 'promote']
+PASS: exactly one SNS alert (got 1)
+PASS: alert subject: [AI for Life] skin shadow 2026-12-08: ready to promote
+== 4. daily digest ==
+PASS: trial-digest invoked without error
+PASS: digest subjects ['[AI for Life] shadow trials daily: 1 running']
+== 5. promote ==
+PASS: publish-model.sh --promote skin 2026-12-08 (exit 0)
+PASS: current is now 2026-12-08
+PASS: publishedAt is larger than the old current
+PASS: sha256 equals the shadow's
+PASS: shadow slot -> 404
+PASS: trial row 2026-12-07#2026-12-08 is promoted
+== 6. publish another shadow and retire it ==
+PASS: publish-model.sh --slot shadow skin (exit 0)
+PASS: shadow 2026-12-09 is served
+PASS: POST label -> 200
+PASS: one label opens the trial row (still open)
+PASS: publish-model.sh --retire skin 2026-12-09 (exit 0)
+PASS: shadow slot after retire -> 404
+PASS: trial row 2026-12-08#2026-12-09 is retired
+ALL PASS
