@@ -11,13 +11,20 @@ per-method metrics (`ingest_api` module).
 
 ## Turning it on (USER STEP)
 
-1. In `environments/dev/terraform.tfvars` set `loki_url` (base URL, no `/loki/api/v1/push`).
-2. If Loki needs credentials, `terraform apply` once, then set the secret (never in tfvars):
+1. In `environments/dev/terraform.tfvars` set `loki_url`, e.g. `https://logs-prod-042.grafana.net`
+   (the base URL; the full `.../loki/api/v1/push` URL also works). The URL is not a secret.
+2. Grafana Cloud needs credentials: the stack's numeric user id plus a Cloud Access Policy
+   token (`glc_...`) with `logs:write`. `terraform apply` once (it creates the empty secret),
+   then put them in Secrets Manager (never in tfvars or git):
    ```bash
    aws secretsmanager put-secret-value --secret-id ai-for-life-dev/loki-auth \
-     --secret-string '{"username":"<user id>","password":"<token>"}'   # or {"token":"..."}; optional "tenant"
+     --secret-string '{"username":"<user id>","password":"glc_..."}'
    ```
-   then set `loki_auth_enabled = true` and apply again.
+   This sends `Authorization: Basic`. `{"token":"<user id>:glc_..."}` sends
+   `Authorization: Bearer <user id>:glc_...` instead; Grafana Cloud accepts both. Optional
+   `"tenant"` adds `X-Scope-OrgID` (self-hosted multi-tenant Loki only).
+   Then set `loki_auth_enabled = true` and apply again. The forwarder Lambda reads the secret
+   at run time; logs go AWS → Grafana Cloud directly, never through a laptop.
 3. `manage_sagemaker_log_groups`: leave `false` if any SageMaker job has already run in the
    region (the groups exist); `true` only in a fresh account.
 4. Add the `dev-retrain` Lambdas and Glue groups to `extra_log_group_names` once those exist.

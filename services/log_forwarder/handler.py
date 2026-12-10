@@ -107,7 +107,10 @@ def headers(secret_arn: str | None) -> dict:
 
 
 def push(url: str, body: dict, hdrs: dict, opener=urllib.request.urlopen) -> int:
-    req = urllib.request.Request(url.rstrip("/") + "/loki/api/v1/push",
+    url = url.rstrip("/")
+    if not url.endswith("/loki/api/v1/push"):  # accept base URL or full push URL
+        url += "/loki/api/v1/push"
+    req = urllib.request.Request(url,
                                  data=json.dumps(body).encode(), headers=hdrs, method="POST")
     with opener(req, timeout=10) as resp:
         return resp.status

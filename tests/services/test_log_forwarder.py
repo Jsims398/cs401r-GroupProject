@@ -125,3 +125,9 @@ def test_bearer_token_from_secret(monkeypatch):
     opener = Opener()
     fwd.handler(sub_event("/aws/lambda/x", "s", ["hi"]), None, opener=opener)
     assert dict(opener.requests[0].header_items())["Authorization"] == "Bearer abc"
+
+
+def test_full_push_url_is_not_doubled():
+    opener = Opener()
+    fwd.push("https://logs-prod-042.grafana.net/loki/api/v1/push/", {"streams": []}, {}, opener=opener)
+    assert opener.requests[0].full_url == "https://logs-prod-042.grafana.net/loki/api/v1/push"
