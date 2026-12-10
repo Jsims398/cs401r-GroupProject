@@ -35,9 +35,15 @@ variable "start_pipelines" {
 }
 
 variable "publish_mode" {
-  description = "pointer | stage | off (see modules/retrain)"
+  description = "shadow | pointer | stage | off (see modules/retrain)"
   type        = string
-  default     = "pointer"
+  default     = "shadow"
+}
+
+variable "model_admin_function_name" {
+  description = "model-admin Lambda created by environments/dev; apply dev first. Default: <project>-<environment>-model-admin"
+  type        = string
+  default     = null
 }
 
 variable "alert_emails" {

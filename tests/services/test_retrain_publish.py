@@ -9,7 +9,7 @@ import pytest
 from moto import mock_aws
 
 from retrain import publish
-from tests.services.retrain_fakes import ARTIFACTS, FakeSageMaker, FakeSNS, tar_bytes
+from tests.services.retrain_fakes import ARTIFACTS, FakeLambda, FakeSageMaker, FakeSNS, tar_bytes
 
 GROUP = "proj-dev-ear"
 NOW = dt.datetime(2026, 12, 8, 12, 0, 0, tzinfo=dt.timezone.utc)
@@ -136,3 +136,62 @@ def test_concurrent_invocation_loses_the_lock(env):
     env.s3.put_object(Bucket=ARTIFACTS, Key="models/ear/_publish-locks/3", Body=b"")
     result = publish.handler(event(env, arn), None, env)
     assert result == {"published": False, "reason": "another invocation is publishing this package"}
+
+
+ADMIN = "proj-dev-model-admin"
+
+
+def shadow_env(env, lam=None):
+    env.mode = "shadow"
+    env.lam = lam or FakeLambda({"ok": True, "trials": ["baseline-1#old"]})
+    env.admin_function = ADMIN
+    return env
+
+
+def test_shadow_mode_stages_bundle_and_calls_publish_shadow(env):
+    shadow_env(env)
+    arn = candidate(env)
+    result = publish.handler(event(env, arn), None, env)
+
+    assert read_json(env, "models/ear/2026-12-08/publish.json")["version"] == "2026-12-08"
+    assert read_json(env, "models/ear/current.json")["version"] == "2026-12-04"   # phones unchanged
+    assert env.lam.calls == [{"FunctionName": ADMIN, "InvocationType": "RequestResponse",
+                              "Payload": {"action": "publish_shadow", "modality": "ear",
+                                          "version": "2026-12-08"}}]
+    assert result == {"published": False, "staged": True, "shadow": True, "version": "2026-12-08",
+                      "package_version": "3", "replaced_version": "2026-12-04"}
+    assert env.sm.packages[arn]["CustomerMetadataProperties"]["published_mode"] == "shadow"
+    subject, body = env.sns.messages[-1]
+    assert subject == "DxAI shadow trial started: ear 2026-12-08"
+    assert "baseline-1#old" in body
+    assert '"action":"promote"' in body and '"action":"retire"' in body
+    assert f"--function-name {ADMIN}" in body
+
+
+def test_shadow_mode_admin_error_raises_and_emails_failure(env):
+    shadow_env(env, FakeLambda({"errorMessage": "boom"}, function_error="Unhandled"))
+    arn = candidate(env)
+    with pytest.raises(RuntimeError, match="boom"):
+        publish.handler(event(env, arn), None, env)
+    assert env.sns.messages[-1][0] == "DxAI model publish FAILED"
+    keys = [o["Key"] for o in env.s3.list_objects_v2(Bucket=ARTIFACTS, Prefix="models/ear/_publish-locks/")
+            .get("Contents", [])]
+    assert keys == []
+
+
+def test_shadow_mode_admin_ok_false_raises(env):
+    shadow_env(env, FakeLambda({"ok": False}))
+    with pytest.raises(RuntimeError):
+        publish.handler(event(env, candidate(env)), None, env)
+
+
+def test_publish_mode_shadow_is_accepted_by_default_deps(monkeypatch):
+    monkeypatch.setenv("PUBLISH_MODE", "shadow")
+    monkeypatch.setenv("ARTIFACTS_BUCKET", ARTIFACTS)
+    monkeypatch.setenv("MODEL_ADMIN_FUNCTION", ADMIN)
+    monkeypatch.setenv("AWS_REGION", "us-east-2")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "x")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "x")
+    deps = publish.default_deps()
+    assert deps.mode == "shadow" and deps.admin_function == ADMIN and deps.lam is not None
+    assert "shadow" in publish.MODES

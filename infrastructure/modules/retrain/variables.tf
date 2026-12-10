@@ -59,14 +59,19 @@ variable "start_pipelines" {
 }
 
 variable "publish_mode" {
-  description = "pointer = an approved model replaces models/<modality>/current.json; stage = upload the bundle only; off = report only"
+  description = "shadow = stage the bundle and start a shadow trial via the model-admin Lambda; pointer = an approved model replaces models/<modality>/current.json; stage = upload the bundle only; off = report only"
   type        = string
-  default     = "pointer"
+  default     = "shadow"
 
   validation {
-    condition     = contains(["pointer", "stage", "off"], var.publish_mode)
-    error_message = "publish_mode must be pointer, stage or off."
+    condition     = contains(["shadow", "pointer", "stage", "off"], var.publish_mode)
+    error_message = "publish_mode must be shadow, pointer, stage or off."
   }
+}
+
+variable "model_admin_function_name" {
+  description = "Name of the model-admin Lambda (environments/dev) that publish_mode = shadow invokes"
+  type        = string
 }
 
 variable "alert_emails" {

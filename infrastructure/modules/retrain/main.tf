@@ -5,7 +5,9 @@
 #                     → snapshot datasets/<m>/app_feedback/<ts>/ → start pipeline <prefix>-<m>
 #   pipeline registers a winner as PendingManualApproval → (model_release module) shadow PR,
 #                     trial, promote PR → a person merges → package Approved
-#   Approved → model-publish Lambda → models/<m>/<version>/ + current.json (what phones download)
+#   Approved → model-publish Lambda → models/<m>/<version>/ bundle, then (publish_mode)
+#                     shadow: model-admin publish_shadow starts a shadow trial (phones keep current)
+#                     pointer: current.json (what phones download) | stage: bundle only | off
 #   pipeline Failed/Stopped, publish blocked/failed → SNS alerts topic → email
 #
 # Both Lambdas share the services/ zip, like model_release and ingest_api.
@@ -24,6 +26,7 @@ locals {
   packages    = [for g in local.groups : "arn:aws:sagemaker:${local.region}:${local.account}:model-package/${g}/*"]
   trigger_fn  = "${local.prefix}-retrain-trigger"
   publish_fn  = "${local.prefix}-model-publish"
+  admin_fn    = "arn:aws:lambda:${local.region}:${local.account}:function:${var.model_admin_function_name}"
   lambda_root = { Effect = "Allow", Principal = { Service = "lambda.amazonaws.com" }, Action = "sts:AssumeRole" }
 }
 
@@ -270,6 +273,12 @@ resource "aws_iam_role_policy" "publish" {
         Effect   = "Allow"
         Action   = "sns:Publish"
         Resource = aws_sns_topic.alerts.arn
+      },
+      {
+        Sid      = "StartShadowTrial"
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = local.admin_fn
       }
     ]
   })
@@ -288,10 +297,11 @@ resource "aws_lambda_function" "publish" {
 
   environment {
     variables = {
-      ARTIFACTS_BUCKET = var.artifacts_bucket_name
-      MODEL_GROUPS     = join(",", local.groups)
-      PUBLISH_MODE     = var.publish_mode
-      ALERT_TOPIC_ARN  = aws_sns_topic.alerts.arn
+      ARTIFACTS_BUCKET     = var.artifacts_bucket_name
+      MODEL_GROUPS         = join(",", local.groups)
+      PUBLISH_MODE         = var.publish_mode
+      MODEL_ADMIN_FUNCTION = var.model_admin_function_name
+      ALERT_TOPIC_ARN      = aws_sns_topic.alerts.arn
     }
   }
 

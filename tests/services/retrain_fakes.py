@@ -90,3 +90,20 @@ def tar_bytes(files: dict, mode: str) -> bytes:
             info.size = len(body)
             tar.addfile(info, io.BytesIO(body))
     return out.getvalue()
+
+
+class FakeLambda:
+    """Records invoke() calls; replies with the queued JSON body (optionally as a Lambda FunctionError)."""
+
+    def __init__(self, body=None, function_error=None):
+        self.body = {"ok": True, "trials": []} if body is None else body
+        self.function_error = function_error
+        self.calls = []
+
+    def invoke(self, FunctionName, InvocationType, Payload):
+        self.calls.append({"FunctionName": FunctionName, "InvocationType": InvocationType,
+                           "Payload": json.loads(Payload)})
+        reply = {"StatusCode": 200, "Payload": io.BytesIO(json.dumps(self.body).encode())}
+        if self.function_error:
+            reply["FunctionError"] = self.function_error
+        return reply

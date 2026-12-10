@@ -25,16 +25,17 @@ data "aws_s3_bucket" "artifacts" {
 }
 
 module "retrain" {
-  source                = "../../modules/retrain"
-  project               = var.project
-  environment           = var.environment
-  data_bucket_name      = data.aws_s3_bucket.data.bucket
-  artifacts_bucket_name = data.aws_s3_bucket.artifacts.bucket
-  kms_key_arn           = data.aws_kms_alias.project.target_key_arn
-  services_source_dir   = "${path.root}/../../../services"
-  retrain_threshold     = var.retrain_threshold
-  count_sources         = var.count_sources
-  start_pipelines       = var.start_pipelines
-  publish_mode          = var.publish_mode
-  alert_emails          = var.alert_emails
+  source                    = "../../modules/retrain"
+  project                   = var.project
+  environment               = var.environment
+  data_bucket_name          = data.aws_s3_bucket.data.bucket
+  artifacts_bucket_name     = data.aws_s3_bucket.artifacts.bucket
+  kms_key_arn               = data.aws_kms_alias.project.target_key_arn
+  services_source_dir       = "${path.root}/../../../services"
+  retrain_threshold         = var.retrain_threshold
+  count_sources             = var.count_sources
+  start_pipelines           = var.start_pipelines
+  publish_mode              = var.publish_mode
+  model_admin_function_name = coalesce(var.model_admin_function_name, "${local.prefix}-model-admin")
+  alert_emails              = var.alert_emails
 }

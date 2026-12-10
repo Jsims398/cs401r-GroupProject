@@ -84,7 +84,7 @@ def test_rows_have_exactly_the_table_columns():
 
 
 def test_glue_tables_in_terraform_have_the_same_columns():
-    tf = (ROOT / "infrastructure" / "modules" / "data_catalog" / "main.tf").read_text()
+    tf = (ROOT / "infrastructure" / "modules" / "data_catalog" / "main.tf").read_text(encoding="utf-8")
     for table, columns in (("app_labels", curate.APP_LABEL_COLUMNS), ("model_evaluations", curate.EVALUATION_COLUMNS)):
         block = re.search(rf'\b{table}\s*=\s*\[\n(.*?)\n\s*\]', tf, re.S)
         assert block, table

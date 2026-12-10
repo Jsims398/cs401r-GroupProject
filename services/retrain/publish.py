@@ -15,8 +15,10 @@ roll back (`publish-model.sh --rollback <modality> <version>`):
   models/<modality>/<version>/publish.json
   models/<modality>/current.json                             only when PUBLISH_MODE=pointer
 
-PUBLISH_MODE: pointer (default; phones get it) | stage (bundle + publish.json only; a person runs
-publish-model.sh --rollback <modality> <version> to point phones at it) | off (report only).
+PUBLISH_MODE: shadow (default; stage the bundle, then ask the model-admin Lambda to start a shadow
+trial for it, so phones keep the current model until a person promotes the winner) | pointer (phones
+get it at once) | stage (bundle + publish.json only; a person runs publish-model.sh --rollback
+<modality> <version> to point phones at it) | off (report only).
 """
 import datetime as dt
 import hashlib
@@ -32,13 +34,14 @@ from typing import Any, Callable
 
 import boto3
 from botocore.exceptions import ClientError
+from shadow_trials.report import _command
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 APPROVED = "Approved"
 COMPLETED = "Completed"
-MODES = ("pointer", "stage", "off")
+MODES = ("shadow", "pointer", "stage", "off")
 MAX_MODEL_BYTES = 200 * 1024 * 1024
 APP_FILE = re.compile(r"^[A-Za-z0-9_.-]+(\.onnx|\.onnx\.data|_spec\.json)$")
 SPEC_KEYS = ("classes", "num_classes", "heads", "outputs")      # what the app's code depends on
@@ -60,20 +63,24 @@ class Deps:
     sns: Any
     artifacts_bucket: str
     groups: frozenset
-    mode: str = "pointer"
+    mode: str = "shadow"
     topic_arn: str = ""
+    lam: Any = None                 # boto3 Lambda client; only shadow mode calls it
+    admin_function: str = ""        # model_admin Lambda name (env MODEL_ADMIN_FUNCTION)
     now: Callable[[], dt.datetime] = field(default=lambda: dt.datetime.now(dt.timezone.utc))
 
 
 def default_deps() -> Deps:
     region = os.environ.get("AWS_REGION", "us-east-2")
-    mode = os.environ.get("PUBLISH_MODE", "pointer")
+    mode = os.environ.get("PUBLISH_MODE", "shadow")
     if mode not in MODES:
         raise ValueError(f"PUBLISH_MODE must be one of {MODES}")
     return Deps(
         s3=boto3.client("s3", region_name=region),
         sm=boto3.client("sagemaker", region_name=region),
         sns=boto3.client("sns", region_name=region),
+        lam=boto3.client("lambda", region_name=region),
+        admin_function=os.environ.get("MODEL_ADMIN_FUNCTION", ""),
         artifacts_bucket=os.environ["ARTIFACTS_BUCKET"],
         groups=frozenset(g for g in os.environ.get("MODEL_GROUPS", "").split(",") if g),
         mode=mode,
@@ -185,6 +192,7 @@ def _write(deps: Deps, pkg: dict, modality: str, package_version: str, files: di
         deps.s3.put_object(Bucket=deps.artifacts_bucket, Key=f"models/{modality}/current.json",
                            Body=json.dumps(pointer, indent=2).encode(), ContentType="application/json")
 
+    shadow_trials = _start_shadow(deps, modality, version) if deps.mode == "shadow" else None
     deps.sm.update_model_package(
         ModelPackageArn=pkg["ModelPackageArn"],
         CustomerMetadataProperties={
@@ -195,6 +203,11 @@ def _write(deps: Deps, pkg: dict, modality: str, package_version: str, files: di
         },
     )
     where = f"s3://{deps.artifacts_bucket}/{base}{bundle_name}"
+    if shadow_trials is not None:
+        _notify(deps, f"DxAI shadow trial started: {modality} {version}",
+                _shadow_body(deps, modality, version, package_version, where, live_version, shadow_trials))
+        return {"published": False, "staged": True, "shadow": True, "version": version,
+                "package_version": package_version, "replaced_version": live_version}
     if pointed:
         body = (f"Phones now get {modality} {version} (model package version {package_version}).\n"
                 f"Bundle: {where}\nReplaced: {live_version or 'nothing'}\n\n"
@@ -205,6 +218,38 @@ def _write(deps: Deps, pkg: dict, modality: str, package_version: str, files: di
     _notify(deps, f"DxAI model {'published' if pointed else 'staged'}: {modality} {version}", body)
     return {"published": pointed, "staged": True, "version": version, "package_version": package_version,
             "replaced_version": live_version}
+
+
+def _start_shadow(deps: Deps, modality: str, version: str) -> list:
+    """Ask model_admin to open shadow trials for the staged version; returns the replaced trial pairs."""
+    if not deps.admin_function or deps.lam is None:
+        raise RuntimeError("PUBLISH_MODE=shadow needs MODEL_ADMIN_FUNCTION")
+    reply = deps.lam.invoke(FunctionName=deps.admin_function, InvocationType="RequestResponse",
+                            Payload=json.dumps({"action": "publish_shadow", "modality": modality,
+                                                "version": version}).encode())
+    raw = reply["Payload"].read()
+    try:
+        result = json.loads(raw)
+    except ValueError:
+        result = {}
+    if reply.get("FunctionError"):
+        detail = result.get("errorMessage") if isinstance(result, dict) else None
+        raise RuntimeError(f"{deps.admin_function} failed: {detail or raw[:300]!r}")
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        raise RuntimeError(f"{deps.admin_function} did not confirm publish_shadow: {raw[:300]!r}")
+    return list(result.get("trials") or [])
+
+
+def _shadow_body(deps: Deps, modality: str, version: str, package_version: str, where: str,
+                 live_version, trials: list) -> str:
+    replaced = ", ".join(trials) if trials else "none"
+    promote = _command(deps.admin_function, "promote", modality, version)
+    retire = _command(deps.admin_function, "retire", modality, version)
+    return (f"{modality} {version} (package {package_version}) is staged at {where} and is now a SHADOW "
+            f"trial. Phones keep {live_version or 'the current model'} until you promote it.\n"
+            f"Shadow trials replaced: {replaced}\n\n"
+            f"Promote (make it the current model):\n{promote}\n\n"
+            f"Retire (drop it):\n{retire}")
 
 
 def _group_for(deps: Deps, modality: str) -> str:

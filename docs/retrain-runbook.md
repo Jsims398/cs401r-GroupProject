@@ -38,7 +38,8 @@ Each address in `alert_emails` gets a confirmation email from AWS; nothing arriv
 | `retrain_threshold` | `20` | New labelled exams per modality that start a run |
 | `count_sources` | `["confirmed","review"]` | Which `truthSource` values count. `["confirmed"]` = only diagnoses from follow-up |
 | `start_pipelines` | `true` | `false` = the trigger only reports `dry_run` |
-| `publish_mode` | `pointer` | `pointer`: an approved model replaces `current.json`. `stage`: upload the bundle only, a person points phones at it. `off`: report only |
+| `publish_mode` | `shadow` | `shadow`: stage the bundle and start a shadow trial (phones keep the current model). `pointer`: an approved model replaces `current.json`. `stage`: upload the bundle only, a person points phones at it. `off`: report only |
+| `model_admin_function_name` | `<project>-<environment>-model-admin` | The model-admin Lambda that `shadow` mode invokes (`publish_shadow`) |
 | `alert_emails` | `[]` | Who gets the emails |
 
 ## Check what it is doing
@@ -74,6 +75,18 @@ of every usable labelled exam (`<examId>/` with input, `metadata.json`, `label.j
 `<name>.started.json` records the pipeline execution. Snapshots are never changed or deleted.
 Verify one like any dataset: `python ml/datasets/manifest.py verify <local copy>` (only inside AWS:
 this is patient data).
+
+## Shadow mode (default)
+
+With `publish_mode = "shadow"` an `Approved` pipeline model does not replace what phones run. The publish
+Lambda writes the bundle and `publish.json` (no `current.json`), then invokes the model-admin Lambda with
+`{"action":"publish_shadow","modality":"<m>","version":"<v>"}`. That opens a new shadow trial and retires
+the trials it replaces. The email "DxAI shadow trial started: <m> <v>" lists the replaced trials and the
+two commands for the end of the trial (`promote` makes it the current model, `retire` drops it). If the
+admin Lambda errors, the email is "DxAI model publish FAILED" and the lock is released, so a retry can run.
+
+Order of first deploy: apply `infrastructure/environments/dev` first (it creates model-admin), then
+`dev-retrain`; the publish role is only allowed to invoke `<project>-<environment>-model-admin`.
 
 ## Publishing and rollback
 
