@@ -117,3 +117,21 @@ variable "extra_log_group_names" {
   type        = list(string)
   default     = []
 }
+
+variable "grafana_external_id" {
+  description = "External ID from the Grafana CloudWatch data source; empty = no Grafana read role"
+  type        = string
+  default     = ""
+}
+
+variable "grafana_aws_account_id" {
+  description = "Grafana Cloud's AWS account ID shown on the CloudWatch data source Settings tab"
+  type        = string
+  default     = "008923505280"
+}
+
+variable "grafana_reader_user" {
+  description = "Create a read-only IAM user for Grafana's CloudWatch data source (access-key auth)"
+  type        = bool
+  default     = false
+}
