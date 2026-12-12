@@ -138,3 +138,13 @@ output "shipped_log_groups" {
   description = "Log groups shipped to Loki"
   value       = module.observability.shipped_log_groups
 }
+
+output "grafana_cloudwatch_role_arn" {
+  description = "Paste into Grafana's CloudWatch data source as the Assume Role ARN"
+  value       = module.observability.grafana_cloudwatch_role_arn
+}
+
+output "grafana_reader_user_name" {
+  description = "Create an access key for this IAM user by hand and paste it into Grafana"
+  value       = module.observability.grafana_reader_user_name
+}

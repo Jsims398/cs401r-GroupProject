@@ -18,3 +18,13 @@ output "shipped_log_groups" {
   description = "Log groups subscribed to the Loki forwarder"
   value       = sort(tolist(local.shipped))
 }
+
+output "grafana_cloudwatch_role_arn" {
+  description = "Role ARN to paste into the Grafana CloudWatch data source (Assume Role ARN); empty when grafana_external_id is unset"
+  value       = try(aws_iam_role.grafana_cloudwatch[0].arn, "")
+}
+
+output "grafana_reader_user_name" {
+  description = "IAM user to create an access key for (Grafana 'Access & secret key'); empty when grafana_reader_user is false"
+  value       = try(aws_iam_user.grafana_reader[0].name, "")
+}
