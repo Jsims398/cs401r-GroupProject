@@ -5,6 +5,17 @@ Notes for the final detailed design doc: decisions, reasons and open questions t
 [shadow release spec](../superpowers/specs/2026-12-01-shadow-model-release-design.md) or
 [architecture.md](architecture.md). Newest first. Add to this as decisions are made.
 
+## 2026-12-11 — Load testing
+
+| Decision / finding | Why | Affects |
+|---|---|---|
+| Load test with **k6** (`loadtest/api-load.js`), fixed arrival rate, profiles smoke / steps / throttle / scale | Fixed rate shows what happens at a given req/s regardless of response time; profiles separate "under the cap", "at the cap", "past the cap". | `loadtest/` |
+| Load only **read-only `models/{modality}/latest`** and **`uploads` with no files**; never the label route | Labels become training data and shadow-trial tallies and can fire a real promote/retire dispatch. Upload test exams are prefixed `loadtest-` and never completed, so retraining skips them; cleanup command in the README. | test design |
+| **Usage plan caps each API key at 5 req/s, burst 10** | Protects the backend and cost; first ceiling the app hits. Expected result of the `throttle` profile: 429s above ~5 req/s. | `ingest_api` throttle vars |
+| **First load test (steps, 1→5 req/s): 0 errors, p95 ≈ 170 ms, flat with load; cold-start p95 3.4 s** | Evidence: `docs/evidence/load-test-2026-12-11.md`. The API path itself is not the bottleneck under the cap; cold starts are the main latency risk at low traffic. | design doc results |
+| **Log forwarder competes with the API for Lambda concurrency** (peaked at 5 vs API 3 + 2, ~8 of the account's 10) | Each log batch invokes the forwarder. Fix: reserved concurrency cap on the forwarder (it queues and retries) + quota increase; production would reserve concurrency for the API Lambdas. | `modules/observability` follow-up |
+| **Account Lambda concurrency limit is 10** (us-east-2), shared by all Lambdas incl. the log forwarder | New-account default; it, not SageMaker or DynamoDB, is the real scaling ceiling (~10 req/s at 1 s/request). Production fix: Service Quotas increase to 1,000 + reserved concurrency for the API Lambdas so log shipping/retrain can't starve them. | design doc scaling section |
+
 ## 2026-12-11 — Grafana Cloud setup
 
 | Decision / finding | Why | Affects |
