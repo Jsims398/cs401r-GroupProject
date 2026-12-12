@@ -17,3 +17,14 @@ github_repo                        = "Jsims398/cs401r-android-app"
 trial_n_min                        = 50
 trial_n_max                        = 200
 trial_p_max                        = 0.05
+
+# Log shipping to Grafana Loki (docs/observability.md)
+loki_url                    = "" # e.g. "https://logs-prod-021.grafana.net"
+loki_auth_enabled           = false
+manage_sagemaker_log_groups = false
+extra_log_group_names = [
+  # "/aws/lambda/ai-for-life-dev-retrain-trigger",
+  # "/aws/lambda/ai-for-life-dev-model-publish",
+  # "/aws-glue/jobs/output",
+  # "/aws-glue/jobs/error",
+]

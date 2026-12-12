@@ -107,3 +107,15 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "access_log_group_arn" {
+  description = "CloudWatch log group ARN for API Gateway access logs (from the observability module). Used when enable_access_logs is true."
+  type        = string
+  default     = ""
+}
+
+variable "enable_access_logs" {
+  description = "Turn on stage access logs (to access_log_group_arn) and per-method metrics. A plain bool so count is known at plan time."
+  type        = bool
+  default     = false
+}

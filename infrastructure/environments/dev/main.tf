@@ -119,6 +119,31 @@ module "ingest_api" {
   n_min                 = var.trial_n_min
   n_max                 = var.trial_n_max
   p_max                 = var.trial_p_max
+  enable_access_logs    = true
+  access_log_group_arn  = module.observability.api_access_log_group_arn
+}
+
+# Logs to Grafana Loki: every Lambda in this environment, API Gateway access logs, SageMaker
+# job logs and SageMaker/Glue state-change events (docs/observability.md).
+module "observability" {
+  source                      = "../../modules/observability"
+  project                     = var.project
+  environment                 = var.environment
+  services_source_dir         = "${path.root}/../../../services"
+  loki_url                    = var.loki_url
+  loki_auth_enabled           = var.loki_auth_enabled
+  manage_sagemaker_log_groups = var.manage_sagemaker_log_groups
+  log_group_names = concat(
+    [for fn in [
+      module.ingest_api.ingest_function_name,
+      module.ingest_api.trial_admin_function_name,
+      module.ingest_api.model_dist_function_name,
+      module.ingest_api.model_admin_function_name,
+      module.ingest_api.trial_digest_function_name,
+      module.model_release.dispatch_function_name,
+    ] : "/aws/lambda/${fn}"],
+    var.extra_log_group_names,
+  )
 }
 
 # GitHub Actions (model_release OIDC role) may invoke the trial admin Lambda (P5 workflows).

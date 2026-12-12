@@ -5,6 +5,80 @@ Notes for the final detailed design doc: decisions, reasons and open questions t
 [shadow release spec](../superpowers/specs/2026-12-01-shadow-model-release-design.md) or
 [architecture.md](architecture.md). Newest first. Add to this as decisions are made.
 
+## 2026-12-11 — Grafana Cloud setup
+
+| Decision / finding | Why | Affects |
+|---|---|---|
+| Loki is a **Grafana Cloud** stack shared with a teammate (`logs-prod-042`), not self-hosted | Free tier, nothing to run; the team already had a stack. | `loki_url` in tfvars |
+| Auth = stack's numeric Loki **user id** + an **access-policy token** with only `logs:write`, one token per project | Least privilege; revoking one project's token doesn't break another. Only org admins can mint tokens, so non-admin teammates must ask an admin. | `ai-for-life-dev/loki-auth` secret |
+| Token tested with a manual curl push before storing it (204 + line visible in Explore) | Separates "bad token" from "forwarder bug". | setup steps |
+| Terraform runs need the **group AWS account profile**; a run with a personal default profile bootstraps state into the wrong account | Happened once (empty state bucket + lock table created in a personal account). Always set `AWS_PROFILE` and check `aws sts get-caller-identity` first. | README setup |
+| First apply: 25 add, 7 change, 0 destroy. The 7 changes are the 6 Lambdas redeployed (shared `services/` zip hash changed) + API stage access logs | Expected; no behavior change in existing Lambdas. | apply notes |
+
+## 2026-12-10 — Logs to Grafana + Loki, load metrics
+
+### Decisions
+
+| Decision | Why | Affects |
+|---|---|---|
+| Team uses **Grafana + Loki** for logs and dashboards | Team choice. | new `observability` module |
+| Logs reach Loki through **CloudWatch subscription filters → a small Python forwarder Lambda → Loki push API** | Every AWS service already logs to CloudWatch; one forwarder covers all of them. Written in-repo (no extra dependency, unit-tested) instead of Grafana's Go `lambda-promtail`. Failed pushes raise so Lambda's async retry re-sends. | `services/log_forwarder/`, `modules/observability/` |
+| Loki labels kept low-cardinality: `env`, `source`, `service`, `level`, `kind`, `job` (SageMaker only), `log_group` | High-cardinality labels (request IDs, log streams) make Loki slow and costly; those stay in the log line. | forwarder |
+| API Gateway **JSON access logs** + **per-method metrics** | Per-request latency and status are the main load evidence for the request path. | `ingest_api` stage |
+| **SageMaker / Glue state-change events → a log group** (EventBridge) | SageMaker Pipelines have no log group of their own; step failures and `FailureReason` only come as events. | `modules/observability/` |
+| Metrics (DynamoDB, S3, SNS, SageMaker utilization) read through **Grafana's CloudWatch data source**, not Loki | These services emit metrics, not logs. | Grafana setup |
+| Loki credentials in **Secrets Manager** (`<prefix>/loki-auth`), set by hand | Same rule as the GitHub token: no secrets in tfvars or git. | forwarder |
+
+### Scaling story (teacher's concern)
+
+The models run on the phone, so app traffic never reaches SageMaker. The request path that
+must scale is API Gateway → Lambda → DynamoDB/S3; SageMaker scales the company side (more
+retraining runs, more data). Details and metrics: [observability.md](../observability.md).
+Known hot spot: every label updates the same DynamoDB trial row per (modality, version pair),
+so `TransactionConflict` and throttles on that key are the first thing to watch under load.
+
+### Open
+
+- Teammate reports the label record is sent **every time a model runs**, with ground truth
+  filled in later. The code on `main` (`a525bed`) still rejects a label without `truthLabel`
+  (`services/ingest/validation.py`). Either the app sends to another route, or the API needs
+  to accept truth-less records. **Confirm before building metrics on it.**
+- Load test (k6 / Locust) against `/uploads` and `/label` to produce the scaling evidence.
+- API Gateway execution-log group name is known only after the first error; add it by hand.
+
+## 2026-12-04 — Label record as a metrics source
+
+A teammate found this record in S3 (sample, ear):
+`{examId, modality, truthLabel, truthSource, reviewerId, labeledAtMs, modelVersion,
+current: {label, scores}, shadowModelVersion, shadow: {label, scores}}`.
+
+**What it is (checked in code):** the `label.json` written by `services/ingest/labels.py`
+(`_write_label_json`) on `POST /exams/{id}/label`. Validation requires `truthLabel`, so it is
+written **only when a clinician labels an exam**, not on every model run. Today's path:
+`app-uploads/labeled/<m>/<examId>/label.json` (the planned `clinician-review/` folder).
+
+**Consequence for metrics**
+- Labeled-only metrics come from this record: accuracy per model, confusion matrices,
+  heart sensitivity/specificity, calibration (scores + truth), the four trial counts, splits by
+  `truthSource` and `reviewerId`.
+- Metrics over **all** runs (agreement rate, confidence drift, class mix, latency, errors) can
+  not come from it: labeled exams are a small, non-random subset (clinicians choose what to
+  label). They need the telemetry path (one event per model run).
+- Score keys differ by modality: softmax classes for ear/skin; independent sigmoid heads for
+  heart (`abnormal`, `systolic`, `diastolic`) and lung (`crackle`, `wheeze`). Confidence and
+  entropy must be computed per modality type.
+
+**Fields the record lacks** (candidates for the telemetry event): inference time (only
+`labeledAtMs`), per-model latency, app version, device model, input-quality features, error flag.
+
+**Observations from the sample**
+- `shadow` scores are identical to `current` (`test-shadow` is a copy of `baseline-1`).
+  Useful check: alarm when a shadow's scores match current exactly on N exams in a row, which
+  means the wrong file was shipped as the shadow.
+- `reviewerId` is `"1111"`, which looks like a PIN. The spec says reviewer ID is free text
+  (initials) and the PIN is stored only as a salted hash on the phone. **Confirm the app does
+  not send the PIN as the reviewer ID.**
+
 ## 2026-12-04 — Architecture review (diagram v0.1 → v0.3)
 
 ### Decisions
