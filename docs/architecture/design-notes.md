@@ -5,6 +5,16 @@ Notes for the final detailed design doc: decisions, reasons and open questions t
 [shadow release spec](../superpowers/specs/2026-12-01-shadow-model-release-design.md) or
 [architecture.md](architecture.md). Newest first. Add to this as decisions are made.
 
+## 2026-12-11 — Grafana Cloud setup
+
+| Decision / finding | Why | Affects |
+|---|---|---|
+| Loki is a **Grafana Cloud** stack shared with a teammate (`logs-prod-042`), not self-hosted | Free tier, nothing to run; the team already had a stack. | `loki_url` in tfvars |
+| Auth = stack's numeric Loki **user id** + an **access-policy token** with only `logs:write`, one token per project | Least privilege; revoking one project's token doesn't break another. Only org admins can mint tokens, so non-admin teammates must ask an admin. | `ai-for-life-dev/loki-auth` secret |
+| Token tested with a manual curl push before storing it (204 + line visible in Explore) | Separates "bad token" from "forwarder bug". | setup steps |
+| Terraform runs need the **group AWS account profile**; a run with a personal default profile bootstraps state into the wrong account | Happened once (empty state bucket + lock table created in a personal account). Always set `AWS_PROFILE` and check `aws sts get-caller-identity` first. | README setup |
+| First apply: 25 add, 7 change, 0 destroy. The 7 changes are the 6 Lambdas redeployed (shared `services/` zip hash changed) + API stage access logs | Expected; no behavior change in existing Lambdas. | apply notes |
+
 ## 2026-12-10 — Logs to Grafana + Loki, load metrics
 
 ### Decisions
