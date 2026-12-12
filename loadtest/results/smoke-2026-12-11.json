@@ -1,0 +1,159 @@
+{
+    "metrics": {
+        "http_req_duration{route:models_latest,status:200}": {
+            "p(99)": 3464.1482,
+            "max": 3469.8597,
+            "avg": 764.3131272727273,
+            "p(50)": 145.7583,
+            "p(95)": 3441.3022,
+            "thresholds": {
+                "p(95)<1500": true
+            }
+        },
+        "data_sent": {
+            "rate": 1348.2804880560748,
+            "count": 40583
+        },
+        "http_req_duration": {
+            "avg": 603.6283,
+            "p(50)": 126.9368,
+            "p(95)": 3373.5139249999997,
+            "p(99)": 3453.29635,
+            "max": 3469.8597
+        },
+        "http_req_duration{route:uploads,status:200}": {
+            "max": 2360.3122,
+            "avg": 664.2854750000001,
+            "p(50)": 124.95429999999999,
+            "p(95)": 2313.3097199999997,
+            "p(99)": 2350.9117039999996,
+            "thresholds": {
+                "p(95)<1500": true
+            }
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "server_time_ms": {
+            "p(50)": 125.1955,
+            "p(95)": 3371.22797,
+            "p(99)": 3451.819692,
+            "max": 3467.7799,
+            "avg": 602.0001666666666
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 722.1962210526317,
+            "p(50)": 139.1044,
+            "p(95)": 3418.4562,
+            "p(99)": 3459.579,
+            "max": 3469.8597
+        },
+        "http_req_tls_handshaking": {
+            "avg": 51.705016666666666,
+            "p(50)": 68.3186,
+            "p(95)": 102.58261999999992,
+            "p(99)": 136.92302700000002,
+            "max": 146.4796
+        },
+        "checks": {
+            "passes": 30,
+            "fails": 0,
+            "value": 1
+        },
+        "iterations": {
+            "rate": 0.9966837010985448,
+            "count": 30
+        },
+        "unexpected_errors": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count<5": false
+            }
+        },
+        "http_reqs": {
+            "count": 30,
+            "rate": 0.9966837010985448
+        },
+        "http_req_connecting": {
+            "avg": 44.100693333333325,
+            "p(50)": 65.2986,
+            "p(95)": 70.3322,
+            "p(99)": 71.745247,
+            "max": 72.2283
+        },
+        "http_req_waiting": {
+            "avg": 602.0001666666666,
+            "p(50)": 125.1955,
+            "p(95)": 3371.22797,
+            "p(99)": 3451.819692,
+            "max": 3467.7799
+        },
+        "http_req_blocked": {
+            "p(95)": 185.96413499999986,
+            "p(99)": 227.80392100000003,
+            "max": 235.2758,
+            "avg": 97.90023666666666,
+            "p(50)": 133.40345
+        },
+        "http_req_receiving": {
+            "avg": 1.3347166666666666,
+            "p(50)": 1.10575,
+            "p(95)": 3.67732,
+            "p(99)": 4.120564,
+            "max": 4.2883
+        },
+        "http_req_failed": {
+            "fails": 19,
+            "passes": 11,
+            "value": 0.36666666666666664
+        },
+        "iteration_duration": {
+            "avg": 701.88222,
+            "p(50)": 243.67425,
+            "p(95)": 3557.4165,
+            "p(99)": 3589.555956,
+            "max": 3601.2846
+        },
+        "data_received": {
+            "rate": 4058.761813193567,
+            "count": 122168
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 3
+        },
+        "http_req_sending": {
+            "avg": 0.29341666666666666,
+            "p(50)": 0,
+            "p(95)": 0.7575349999999997,
+            "p(99)": 0.839454,
+            "max": 0.859
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "models_latest status ok": {
+                "name": "models_latest status ok",
+                "path": "::models_latest status ok",
+                "id": "2ebe93cdb714c981e47e72cb84f8bec0",
+                "passes": 22,
+                "fails": 0
+            },
+            "uploads status ok": {
+                "name": "uploads status ok",
+                "path": "::uploads status ok",
+                "id": "ccd52c7b122f81a3668a89f6fbcc9138",
+                "passes": 8,
+                "fails": 0
+            }
+        }
+    }
+}
