@@ -133,6 +133,9 @@ module "observability" {
   loki_url                    = var.loki_url
   loki_auth_enabled           = var.loki_auth_enabled
   manage_sagemaker_log_groups = var.manage_sagemaker_log_groups
+  grafana_external_id         = var.grafana_external_id
+  grafana_aws_account_id      = var.grafana_aws_account_id
+  grafana_reader_user         = var.grafana_reader_user
   log_group_names = concat(
     [for fn in [
       module.ingest_api.ingest_function_name,

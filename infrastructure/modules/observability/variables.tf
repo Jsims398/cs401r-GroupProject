@@ -54,3 +54,21 @@ variable "log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "grafana_external_id" {
+  description = "External ID from the Grafana CloudWatch data source (Settings tab, Grafana Assume Role). Empty = no Grafana role."
+  type        = string
+  default     = ""
+}
+
+variable "grafana_aws_account_id" {
+  description = "Grafana Cloud's AWS account to trust; check it against the Grafana account ID on the data source's Settings tab"
+  type        = string
+  default     = "008923505280"
+}
+
+variable "grafana_reader_user" {
+  description = "Create a read-only IAM user for the Grafana CloudWatch data source (access-key auth; the key is created by hand)"
+  type        = bool
+  default     = false
+}

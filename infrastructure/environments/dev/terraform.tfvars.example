@@ -28,3 +28,10 @@ extra_log_group_names = [
   # "/aws-glue/jobs/output",
   # "/aws-glue/jobs/error",
 ]
+
+# Grafana CloudWatch data source (docs/observability.md). Both values come from the data
+# source's Settings tab (Grafana Assume Role); the external ID is not a secret.
+grafana_external_id    = ""
+grafana_aws_account_id = "008923505280"
+# Fallback if Assume Role is refused: read-only IAM user; create its access key by hand in IAM.
+grafana_reader_user = false
