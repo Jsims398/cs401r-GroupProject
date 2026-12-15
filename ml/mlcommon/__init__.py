@@ -80,10 +80,16 @@ def git_sha() -> str:
     return os.environ.get("DXAI_GIT_SHA", "unknown")
 
 
+# Where SageMaker looks for the failure reason: Training jobs read output/failure, Processing jobs
+# read output/message. Writing only output/failure left the failed Register steps of 2026-12-10/11
+# with "AlgorithmError: , exit code: 1" and no gate reasons, so both are written.
+FAILURE_FILES = (Path("/opt/ml/output/failure"), Path("/opt/ml/output/message"))
+
+
 def fail(message: str) -> None:
     """Exit non-zero with a message SageMaker shows as the step's failure reason."""
-    failure_file = Path("/opt/ml/output/failure")
-    if failure_file.parent.is_dir():
-        failure_file.write_text(message[:1000], encoding="utf-8")
+    for failure_file in FAILURE_FILES:
+        if failure_file.parent.is_dir():  # only inside a SageMaker container; local runs use stderr
+            failure_file.write_text(message[:1000], encoding="utf-8")
     print(f"FAILED: {message}", file=sys.stderr, flush=True)
     raise SystemExit(1)

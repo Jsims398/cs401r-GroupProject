@@ -1,0 +1,691 @@
+{
+ "name": "ai-for-life-dev",
+ "interval": "1m",
+ "rules": [
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "critical"
+   },
+   "annotations": {
+    "summary": "More than 1% of API requests in the last 5 minutes returned 5xx.",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "scripts/trigger-alert.sh api-5xx"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-api-5xx",
+    "title": "API 5xx rate > 1%",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+       "from": 300,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "expr": "sum(count_over_time({env=\"dev\", service=\"api-gateway\"} | json | __error__=\"\" | status=~\"5..\" [5m])) / sum(count_over_time({env=\"dev\", service=\"api-gateway\"} | json | __error__=\"\" [5m]))",
+       "queryType": "instant",
+       "editorMode": "code",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "last",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           0.01
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "warning"
+   },
+   "annotations": {
+    "summary": "More than 5 requests throttled (429) by the usage plan in 5 minutes: a client is over 5 req/s or the plan is too small.",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "scripts/trigger-alert.sh api-429  (or loadtest PROFILE=throttle for 30 s)"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-api-429",
+    "title": "API 429 spike",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+       "from": 300,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "expr": "sum(count_over_time({env=\"dev\", service=\"api-gateway\"} | json | __error__=\"\" | status=\"429\" [5m]))",
+       "queryType": "instant",
+       "editorMode": "code",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "last",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           5
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "critical"
+   },
+   "annotations": {
+    "summary": "A Lambda logged an error, a traceback or a timeout in the last 5 minutes (the log line's `service` label says which).",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "scripts/trigger-alert.sh lambda-error"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-lambda-errors",
+    "title": "Lambda errors or timeouts",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+       "from": 300,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "expr": "sum(count_over_time({env=\"dev\", source=\"lambda\"} |~ \"Task timed out|\\\\[ERROR\\\\]|Traceback \\\\(most recent call last\\\\)|Runtime\\\\.ExitError\" [5m]))",
+       "queryType": "instant",
+       "editorMode": "code",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "last",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "critical"
+   },
+   "annotations": {
+    "summary": "Lambda refused invocations for lack of concurrency (account limit 10). The app sees 5xx/429 and log shipping is delayed.",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "no safe trigger in dev: set the threshold to -1 in the UI, wait for the email, set it back"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-lambda-throttles",
+    "title": "Lambda throttles > 0",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "bg70rj6x475kwc",
+      "relativeTimeRange": {
+       "from": 900,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "region": "us-east-2",
+       "namespace": "AWS/Lambda",
+       "metricName": "Throttles",
+       "statistic": "Sum",
+       "dimensions": {},
+       "matchExact": true,
+       "period": "60",
+       "queryMode": "Metrics",
+       "metricQueryType": 0,
+       "metricEditorMode": 0,
+       "id": "",
+       "expression": "",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "max",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "warning"
+   },
+   "annotations": {
+    "summary": "Peak concurrent Lambda executions reached 80% of the account limit (10).",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "k6 steps profile (loadtest/README.md) usually peaks at ~8; or lower the threshold to 1"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-lambda-concurrency",
+    "title": "Lambda concurrency near the account limit",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "bg70rj6x475kwc",
+      "relativeTimeRange": {
+       "from": 900,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "region": "us-east-2",
+       "namespace": "AWS/Lambda",
+       "metricName": "ConcurrentExecutions",
+       "statistic": "Maximum",
+       "dimensions": {},
+       "matchExact": true,
+       "period": "60",
+       "queryMode": "Metrics",
+       "metricQueryType": 0,
+       "metricEditorMode": 0,
+       "id": "",
+       "expression": "",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "max",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gte",
+          "params": [
+           8
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "warning"
+   },
+   "annotations": {
+    "summary": "The log forwarder failed (its own logs are not shipped, to avoid a loop): Loki may be missing logs. Check /aws/lambda/ai-for-life-dev-log-forwarder in CloudWatch.",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "set the threshold to -1 in the UI, wait for the email, set it back"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-forwarder-errors",
+    "title": "Log forwarder errors",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "bg70rj6x475kwc",
+      "relativeTimeRange": {
+       "from": 900,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "region": "us-east-2",
+       "namespace": "AWS/Lambda",
+       "metricName": "Errors",
+       "statistic": "Sum",
+       "dimensions": {
+        "FunctionName": "ai-for-life-dev-log-forwarder"
+       },
+       "matchExact": true,
+       "period": "60",
+       "queryMode": "Metrics",
+       "metricQueryType": 0,
+       "metricEditorMode": 0,
+       "id": "",
+       "expression": "",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "max",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "0m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "warning"
+   },
+   "annotations": {
+    "summary": "A SageMaker pipeline, step, training/processing job or Glue job failed in the last 15 minutes. A failed Register step with gate reasons means the candidate did not beat the champion (expected sometimes).",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "scripts/trigger-alert.sh ml-failed"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-ml-failed",
+    "title": "SageMaker / Glue job failed",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+       "from": 900,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "expr": "sum(count_over_time({env=\"dev\", service=\"ml-events\"} |~ \"\\\"(currentPipelineExecutionStatus|currentStepStatus|TrainingJobStatus|ProcessingJobStatus|state)\\\":\\\"(Failed|FAILED|TIMEOUT|ERROR)\\\"\" [15m]))",
+       "queryType": "instant",
+       "editorMode": "code",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "last",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "gt",
+          "params": [
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "OK",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  },
+  {
+   "for": "5m",
+   "labels": {
+    "project": "ai-for-life",
+    "env": "dev",
+    "severity": "critical"
+   },
+   "annotations": {
+    "summary": "Nothing reached Loki from env=dev in 90 minutes although the retrain trigger logs every hour: log shipping (forwarder, subscription filters or Loki token) is broken.",
+    "runbook_url": "docs/alerts.md",
+    "how_to_test": "set the threshold to 1000000 in the UI for one evaluation, then set it back"
+   },
+   "grafana_alert": {
+    "uid": "afl-dev-no-logs",
+    "title": "No logs from dev for 90 minutes",
+    "condition": "C",
+    "data": [
+     {
+      "refId": "A",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+       "from": 5400,
+       "to": 0
+      },
+      "model": {
+       "refId": "A",
+       "expr": "sum(count_over_time({env=\"dev\"} [90m])) or vector(0)",
+       "queryType": "instant",
+       "editorMode": "code",
+       "intervalMs": 60000,
+       "maxDataPoints": 43200
+      }
+     },
+     {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "B",
+       "type": "reduce",
+       "expression": "A",
+       "reducer": "last",
+       "settings": {
+        "mode": "replaceNN",
+        "replaceWithValue": 0
+       }
+      }
+     },
+     {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+       "from": 0,
+       "to": 0
+      },
+      "model": {
+       "refId": "C",
+       "type": "threshold",
+       "expression": "B",
+       "conditions": [
+        {
+         "evaluator": {
+          "type": "lt",
+          "params": [
+           1
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "no_data_state": "Alerting",
+    "exec_err_state": "Error",
+    "notification_settings": {
+     "receiver": "AI for Life email"
+    }
+   }
+  }
+ ]
+}

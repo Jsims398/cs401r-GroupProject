@@ -160,6 +160,8 @@ resource "aws_lambda_function" "forwarder" {
   source_code_hash = data.archive_file.services.output_base64sha256
   timeout          = 30
   memory_size      = 128
+  # Excess invocations are throttled; CloudWatch Logs retries delivery, so logs arrive late, not lost.
+  reserved_concurrent_executions = var.forwarder_reserved_concurrency
 
   environment {
     variables = {

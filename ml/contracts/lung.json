@@ -18,5 +18,6 @@
   },
   "min_per_class_in_val_and_test": 10,
   "split": {"by": "patient", "train": 0.70, "val": 0.15, "seed": 42},
-  "first_model_floors": {}
+  "first_model_floors": {"icbhi_score": 0.4, "macro_f1": 0.25},
+  "first_model_floors_note": "baseline-1 on the pipeline test set (2026-12-11 runs) minus 0.10, rounded down to 0.05; compared with the candidate's lower 95% bound; only used when a modality has no champion"
 }

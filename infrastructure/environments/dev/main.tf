@@ -126,16 +126,17 @@ module "ingest_api" {
 # Logs to Grafana Loki: every Lambda in this environment, API Gateway access logs, SageMaker
 # job logs and SageMaker/Glue state-change events (docs/observability.md).
 module "observability" {
-  source                      = "../../modules/observability"
-  project                     = var.project
-  environment                 = var.environment
-  services_source_dir         = "${path.root}/../../../services"
-  loki_url                    = var.loki_url
-  loki_auth_enabled           = var.loki_auth_enabled
-  manage_sagemaker_log_groups = var.manage_sagemaker_log_groups
-  grafana_external_id         = var.grafana_external_id
-  grafana_aws_account_id      = var.grafana_aws_account_id
-  grafana_reader_user         = var.grafana_reader_user
+  source                         = "../../modules/observability"
+  project                        = var.project
+  environment                    = var.environment
+  services_source_dir            = "${path.root}/../../../services"
+  loki_url                       = var.loki_url
+  loki_auth_enabled              = var.loki_auth_enabled
+  manage_sagemaker_log_groups    = var.manage_sagemaker_log_groups
+  grafana_external_id            = var.grafana_external_id
+  grafana_aws_account_id         = var.grafana_aws_account_id
+  grafana_reader_user            = var.grafana_reader_user
+  forwarder_reserved_concurrency = var.forwarder_reserved_concurrency
   log_group_names = concat(
     [for fn in [
       module.ingest_api.ingest_function_name,

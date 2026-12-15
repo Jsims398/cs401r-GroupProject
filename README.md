@@ -96,6 +96,15 @@ cd infrastructure/environments/dev
 terraform init && terraform plan && terraform apply
 ```
 
+After a deploy:
+
+- `scripts/verify-api.sh "$BASE" "$KEY"`: smoke + contract test of every API route (200/400/403/404/409/413).
+  It runs without AWS against a local stub of the real handlers too:
+  `python tests/e2e/api_stub.py`, see the script header.
+- [docs/e2e-ml-pipeline.md](docs/e2e-ml-pipeline.md): where each stage of the ML loop is proven, and
+  `scripts/e2e-ml-status.sh <modality>` (read-only) for pipeline runs, gate decisions, registry and pointers.
+- [docs/alerts.md](docs/alerts.md): Grafana alert rules (as code) and how to trigger each once.
+
 ## Conventions
 
 - Resource names are built as `${var.project}-${var.environment}-<thing>` — never hardcoded in modules.

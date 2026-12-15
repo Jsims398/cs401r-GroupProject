@@ -1,0 +1,95 @@
+
+== AI for Life — API smoke + contract test ==
+date: 2026-12-15T03:44:59Z
+base: http://127.0.0.1:8766/
+key : stub…89  (23 chars)
+run : smoketest-1797306298   with-label=1
+
+1. Auth is enforced on every route (API Gateway, before any Lambda runs)
+  PASS  no key    POST models/heart/latest -> 403
+  PASS  wrong key POST models/heart/latest -> 403
+  PASS  no key    POST uploads -> 403
+  PASS  wrong key POST uploads -> 403
+  PASS  no key    POST uploads/smoketest-1797306298-a/complete -> 403
+  PASS  wrong key POST uploads/smoketest-1797306298-a/complete -> 403
+  PASS  no key    POST exams/smoketest-1797306298-a/label -> 403
+  PASS  wrong key POST exams/smoketest-1797306298-a/label -> 403
+
+2. POST models/{modality}/latest
+  PASS  heart current -> 200  version=baseline-1 specVersion=1 163B
+  PASS  lung current -> 200  version=baseline-1 specVersion=1 159B
+  PASS  ear current -> 200  version=baseline-1 specVersion=1 158B
+  PASS  skin current -> 200  version=baseline-1 specVersion=1 157B
+  PASS  {"slot":"current"} -> 200 slot=current
+  PASS  empty body -> 200 (defaults to current)
+  PASS  heart shadow -> 404 (empty slot): no shadow model running for heart
+  PASS  lung shadow -> 404 (empty slot): no shadow model running for lung
+  PASS  ear shadow -> 404 (empty slot): no shadow model running for ear
+  PASS  skin shadow -> 200 version=stub-2
+  PASS  unknown modality "spleen" -> 400
+  PASS  modality is case-sensitive "Heart" -> 400
+  PASS  bad slot "canary" -> 400
+  PASS  slot not a string -> 400
+  PASS  body not JSON -> 400
+  PASS  body a JSON array -> 400
+
+3. POST uploads
+  PASS  valid upload -> 200
+  PASS  response echoes examId
+  PASS  presigned key is app-uploads/raw/heart/smoketest-1797306298-up/smoke.wav
+  PASS  presigned url is the regional endpoint
+  PASS  upload with no files -> 200
+  PASS  declared file over 25 MiB (26214401 B) -> 413
+  PASS  unknown modality -> 400
+  PASS  missing metadata -> 400
+  PASS  examId too short -> 400
+  PASS  examId with a slash -> 400
+  PASS  files not a list -> 400
+  PASS  file name with .. -> 400
+  PASS  sizeBytes 0 -> 400
+  PASS  duplicate file names -> 400
+  PASS  11 files (limit 10) -> 400
+  PASS  body not JSON -> 400
+
+4. POST uploads/{examId}/complete
+  PASS  complete existing exam -> 200 status=complete
+  PASS  complete again -> 200 (idempotent)
+  PASS  exam never uploaded -> 404
+  PASS  examId too short -> 400
+  PASS  examId bad characters -> 400
+
+5. POST exams/{examId}/label — rejections (fail validation before anything is stored)
+  PASS  unknown modality -> 400
+  PASS  truthLabel not in modality -> 400
+  PASS  truthLabel wrong case -> 400
+  PASS  truthSource unknown -> 400
+  PASS  reviewerId with bad characters -> 400
+  PASS  labeledAtMs negative -> 400
+  PASS  labeledAtMs a string -> 400
+  PASS  modelVersion with a space -> 400
+  PASS  current.label not_listed -> 400
+  PASS  current missing -> 400
+  PASS  shadow without shadowModelVersion -> 400
+  PASS  shadowModelVersion without shadow -> 400
+  PASS  examId too short -> 400
+  PASS  body not JSON -> 400
+  PASS  body a JSON string -> 400
+
+6. POST exams/{examId}/label — one valid label (no shadow, synthetic version)
+  PASS  valid label -> 200 counted=false decision=open (no shadow, no trial)
+  PASS  same label again (safe retry) -> 200
+  PASS  changed truthLabel on a labelled exam -> 409
+
+7. Bundle download matches its manifest (what the phone verifies)
+  PASS  size matches (163 bytes)
+  PASS  sha256 matches (1f794f9e6906aec8…)
+  PASS  bundle is a valid tar.bz2
+  PASS  archive contents match manifest.files
+
+8. Test data this run wrote
+        aws s3 rm s3://stub-data/app-uploads/raw/heart/smoketest-1797306298-up/ --recursive --region us-east-2
+        aws s3 rm s3://stub-data/app-uploads/raw/lung/smoketest-1797306298-nf/ --recursive --region us-east-2
+        kept on purpose: app-uploads/labeled/ear/smoketest-label-0001/label.json (re-runs reuse it)
+
+ALL 67 CHECKS PASSED — routes match their contracts.
+

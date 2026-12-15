@@ -118,6 +118,12 @@ variable "extra_log_group_names" {
   default     = []
 }
 
+variable "forwarder_reserved_concurrency" {
+  description = "Reserved concurrency for the log forwarder (e.g. 2); null = none. Needs the account Lambda concurrency quota above 10 first."
+  type        = number
+  default     = null
+}
+
 variable "grafana_external_id" {
   description = "External ID from the Grafana CloudWatch data source; empty = no Grafana read role"
   type        = string
