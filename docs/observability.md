@@ -172,3 +172,7 @@ appeared in our CloudTrail (so the refusal seems to be on Grafana's side). Fallb
    **clear Assume Role ARN**, region `us-east-2`, **Save & test**.
 
 Rotate or delete the key when the project ends (IAM → the user → Security credentials).
+
+## Alerts
+
+Alert rules on these logs and metrics, and how to test each one: [alerts.md](alerts.md).

@@ -36,6 +36,10 @@ def decide(primary: str, bootstrap: dict, guardrails: dict, parity_ok: bool, has
         if not floors:
             check(False, "no champion and no first_model_floors in the contract")
         for name, floor in floors.items():
+            if name not in bootstrap:
+                check(False, f"{name}: has a floor but was not evaluated (floors must name the primary or a "
+                             f"guardrail metric)")
+                continue
             lo = bootstrap[name]["candidate_ci95"][0]
             check(lo >= floor, f"{name}: lower 95% bound {lo:.4f} must be >= floor {floor}")
     if quick:

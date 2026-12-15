@@ -49,6 +49,12 @@ variable "manage_apigw_account_role" {
   default     = true
 }
 
+variable "forwarder_reserved_concurrency" {
+  description = "Cap on concurrent log-forwarder runs so log shipping cannot starve the API Lambdas; null = no cap. AWS refuses any reservation while the account limit is 10 (unreserved must stay >= 10), so set it only after the Lambda concurrency quota increase."
+  type        = number
+  default     = null
+}
+
 variable "log_retention_days" {
   description = "Retention for log groups this module creates"
   type        = number

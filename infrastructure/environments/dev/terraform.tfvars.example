@@ -23,11 +23,16 @@ loki_url                    = "" # e.g. "https://logs-prod-021.grafana.net"
 loki_auth_enabled           = false
 manage_sagemaker_log_groups = false
 extra_log_group_names = [
-  # "/aws/lambda/ai-for-life-dev-retrain-trigger",
-  # "/aws/lambda/ai-for-life-dev-model-publish",
+  # dev-retrain Lambdas (apply dev-retrain first so the log groups exist)
+  "/aws/lambda/ai-for-life-dev-retrain-trigger",
+  "/aws/lambda/ai-for-life-dev-model-publish",
   # "/aws-glue/jobs/output",
   # "/aws-glue/jobs/error",
 ]
+
+# Cap the log forwarder once the Lambda concurrency quota is above 10 (AWS refuses any
+# reservation at 10). 2 keeps log shipping from starving the API Lambdas.
+# forwarder_reserved_concurrency = 2
 
 # Grafana CloudWatch data source (docs/observability.md). Both values come from the data
 # source's Settings tab (Grafana Assume Role); the external ID is not a secret.
