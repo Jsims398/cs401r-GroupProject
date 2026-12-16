@@ -1,5 +1,9 @@
 """Register step (docs/architecture.md §6.5): a model that passed the gate -> PendingManualApproval.
 
+A model that failed the gate is not registered and the step still succeeds: a rejection is an expected
+outcome, not an error, so it must not look like a crash (a Failed execution, the failure alerts).
+The reasons are in the result and in evaluation.json (curated into model_evaluations).
+
 Also copies the app's files out of model.tar.gz into models/<modality>/runs/<job>/app/, the folder
 `artifacts_uri` points at, so the shadow-PR workflow can copy them into the app as they are.
 Registering as PendingManualApproval starts the human part (dispatch Lambda -> shadow PR).
@@ -12,10 +16,6 @@ from mlcommon import parse_s3_uri
 
 APP_FILE = re.compile(r"^[A-Za-z0-9_.-]+(\.onnx|\.onnx\.data|_spec\.json)$")
 _META_BAD = re.compile(r"[^\w .:/=+\-@]")
-
-
-class GateFailed(Exception):
-    pass
 
 
 def meta_value(value) -> str:
@@ -58,7 +58,7 @@ def register(sm, s3, evaluation: dict, *, modality: str, group: str, model_uri: 
     if evaluation.get("quick"):
         return {"registered": False, "reason": "Quick run: evaluated, never registered"}
     if not evaluation["gate"]["passed"]:
-        raise GateFailed("gate failed: " + "; ".join(evaluation["gate"]["reasons"]))
+        return {"registered": False, "reason": "gate failed: " + "; ".join(evaluation["gate"]["reasons"])}
 
     artifacts_uri = copy_app_files(s3, model_uri)
     champion = evaluation.get("champion") or {}

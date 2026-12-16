@@ -173,7 +173,7 @@ def build(modality: str, code_label: str, source_dir: Path, boto_session, spot: 
                    *(["--images", "/opt/ml/processing/images"] if spec.images else [])],
     ))
 
-    # 4. Register: PendingManualApproval if the gate passed; fails the pipeline if it did not --------
+    # 4. Register: PendingManualApproval if the gate passed; nothing (step still succeeds) if not ----
     inference_image = image_uris.retrieve("pytorch", account.region, version=config.INFERENCE_VERSION,
                                           py_version=config.PY_VERSION, instance_type="ml.m5.large",
                                           image_scope="inference")

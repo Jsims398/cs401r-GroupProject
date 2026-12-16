@@ -90,7 +90,7 @@ Quotas can be raised through Service Quotas if we need CPU training later, but n
  │   and logs the run to the MLflow App                                            │
  │ 4 Register     Processing, ml.t3.medium, reads evaluation.json:                 │
  │      Quick=true      → succeeds, registers nothing                              │
- │      gate failed     → step fails, gate.reasons is the failure reason           │
+ │      gate failed     → succeeds, registers nothing, logs gate.reasons           │
  │      gate passed     → model package group ai-for-life-dev-<modality>           │
  │                        status PendingManualApproval, metrics + lineage,         │
  │                        ModelDataUrl = the model.tar.gz from step 2              │
@@ -544,9 +544,10 @@ Thresholds come from the spec, so the gate measures the decision rule the app ac
 
   The Register step (a small Processing job) only reads `gate.passed` and `quick` from
   `evaluation.json`. The rule has **one** implementation, in Python, with unit tests, instead of a
-  second copy in the pipeline definition that could drift from it. On a failed gate the step fails
-  with `gate.reasons` as its failure reason, so the execution is `Failed` and the alert email says why.
-  Nothing is registered. (Register is a Processing step rather than a `ModelStep` because it also
+  second copy in the pipeline definition that could drift from it. On a failed gate nothing is
+  registered and the step still succeeds, logging `gate.reasons`: a rejection is an expected outcome,
+  so it does not mark the execution `Failed` or fire the failure alerts, which stay for real errors.
+  The decision and its reasons are in `evaluation.json` and the curated `model_evaluations` table. (Register is a Processing step rather than a `ModelStep` because it also
   copies the app files to `artifacts_uri` and writes metadata values SageMaker accepts.)
 
   On small test sets (ear especially), the honest answer will often be "not shown to be better", and
@@ -663,7 +664,7 @@ Each step has a clear "done" so the group can split the work.
 | 3b | Data contracts | One local `prepare.py` run per modality on the full data fills in expected counts; `ml/contracts/*.json` reviewed and merged |
 | 4 | `ml_pipeline` Terraform module (groups, alerts), IAM additions, MLflow App; `pipeline.py` | `upsert --dry-run` produces valid JSON; groups exist; a test message reaches everyone on the SNS topic (plan 4.2, 4.3) |
 | 5 | First real run: **lung**, `Quick=true` | Prepare, Train and Evaluate complete; `evaluation.json` is under `models/lung/runs/`; the run is in MLflow; nothing is registered (Quick) |
-| 6 | Full lung run, then heart, ear, skin | Each modality has a successful execution and either a registered package or a recorded gate failure (with the alert email); evidence in `docs/evidence/` (plan 4.4) |
+| 6 | Full lung run, then heart, ear, skin | Each modality has a successful execution and either a registered package or a recorded gate failure (reasons in `evaluation.json`); evidence in `docs/evidence/` (plan 4.4) |
 | 7 | Cost summary and teardown script | plan 4.5 |
 
 Lung goes first: it is the smallest dataset, uses the shared training loop as is, and has no
