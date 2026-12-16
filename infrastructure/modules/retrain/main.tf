@@ -87,7 +87,7 @@ resource "aws_cloudwatch_event_target" "pipeline_failed" {
       execution = "$.detail.pipelineExecutionArn"
       status    = "$.detail.currentPipelineExecutionStatus"
     }
-    input_template = "\"DxAI pipeline <status>: <execution> (<pipeline>). A gate rejection also ends here: see the execution's failure reason in SageMaker.\""
+    input_template = "\"DxAI pipeline <status>: <execution> (<pipeline>). See the failed step's reason in SageMaker. (A gate rejection does not end here: the execution succeeds without registering.)\""
   }
 }
 

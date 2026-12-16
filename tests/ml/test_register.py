@@ -85,11 +85,13 @@ def test_quick_run_never_registers(s3):
     assert sm.created == []
 
 
-def test_failed_gate_raises_with_reasons(s3):
+def test_failed_gate_succeeds_without_registering(s3):
     sm = FakeSM()
-    with pytest.raises(reg.GateFailed, match="lower end"):
-        call(sm, s3, evaluation(passed=False))
+    result = call(sm, s3, evaluation(passed=False))
+    assert result["registered"] is False
+    assert result["reason"].startswith("gate failed: ") and "lower end" in result["reason"]
     assert sm.created == []
+    assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix="models/lung/runs/exec1/lung-train-1/app/")
 
 
 def test_passed_gate_registers_pending_with_app_files(s3):
